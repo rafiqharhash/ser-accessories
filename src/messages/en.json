@@ -39,10 +39,37 @@
     "rights": "© {year} Ser Accessories. All rights reserved."
   },
   "Home": {
-    "eyebrow": "Phase 1",
-    "title": "Quiet luxury, in gold",
-    "subtitle": "The storefront is coming soon. The foundation and design system are ready.",
-    "cta": "View design system"
+    "hero": {
+      "eyebrow": "Handcrafted luxury",
+      "title": "Jewelry that keeps your secret",
+      "subtitle": "Rings and customizable bracelets in black and gold. Wear a memory, a name, a moment.",
+      "cta": "Shop the collection",
+      "secondary": "Create your lens bracelet"
+    },
+    "categories": {
+      "title": "Shop by category",
+      "subtitle": "Two ways to carry something precious.",
+      "rings": "Rings",
+      "ringsText": "Signets, bands and solitaires finished by hand.",
+      "bracelets": "Bracelets",
+      "braceletsText": "Chains, cuffs and our signature lens bracelets.",
+      "explore": "Explore"
+    },
+    "featured": {
+      "title": "Featured pieces",
+      "subtitle": "Our most loved designs this season.",
+      "viewAll": "View all products"
+    },
+    "lens": {
+      "eyebrow": "Custom lens bracelets",
+      "title": "Your story, inside a lens",
+      "text": "Each lens bracelet holds something only you understand: a photo of someone you love, a name, or a single word. Design it live, then wear it close.",
+      "point1": "Type a short word or upload a photo",
+      "point2": "See the lens preview as you design",
+      "point3": "Crafted by hand and delivered across Egypt",
+      "cta": "Design yours",
+      "sample": "سِـر"
+    }
   },
   "Admin": {
     "title": "Admin",
@@ -113,11 +140,154 @@
   },
   "Common": {
     "close": "Close",
-    "dismiss": "Dismiss notification"
+    "dismiss": "Dismiss notification",
+    "loading": "Loading"
   },
   "Sizes": {
     "s": "Small (6)",
     "m": "Medium (7)",
     "l": "Large (8)"
+  },
+  "Trust": {
+    "payment": {
+      "title": "Secure manual payment",
+      "text": "Confirm your order safely with a manual payment you control."
+    },
+    "shipping": {
+      "title": "Shipping across Egypt",
+      "text": "Careful, tracked delivery to every governorate."
+    },
+    "support": {
+      "title": "Support via WhatsApp",
+      "text": "Talk to a real person about sizing, gifts and custom orders."
+    }
+  },
+  "Newsletter": {
+    "title": "Join the inner circle",
+    "text": "New collections and private offers, delivered quietly.",
+    "label": "Email address",
+    "placeholder": "you@example.com",
+    "submit": "Subscribe",
+    "success": "Thank you, you are on the list.",
+    "invalid": "Please enter a valid email address."
+  },
+  "Categories": {
+    "all": "All",
+    "ring": "Rings",
+    "bracelet": "Bracelets"
+  },
+  "Materials": {
+    "goldPlated": "Gold plated",
+    "silver": "Silver",
+    "roseGold": "Rose gold",
+    "steel": "Stainless steel"
+  },
+  "Colors": {
+    "black": "Black",
+    "brown": "Brown",
+    "tan": "Tan",
+    "white": "White",
+    "burgundy": "Burgundy"
+  },
+  "Card": {
+    "viewProduct": "View {name}",
+    "outOfStock": "Sold out",
+    "customizable": "Customizable",
+    "discount": "-{percent}%",
+    "wasPrice": "Original price {price}",
+    "nowPrice": "Price {price}"
+  },
+  "Shop": {
+    "eyebrow": "The collection",
+    "title": "Shop all",
+    "ringsTitle": "Rings",
+    "braceletsTitle": "Bracelets",
+    "subtitle": "Pieces made to be worn and kept.",
+    "search": "Search products",
+    "searchPlaceholder": "Search by name or description",
+    "sort": "Sort by",
+    "sortNewest": "Newest",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "filters": "Filters",
+    "openFilters": "Open filters",
+    "closeFilters": "Close filters",
+    "category": "Category",
+    "price": "Price range",
+    "priceMin": "Min",
+    "priceMax": "Max",
+    "inStockOnly": "In stock only",
+    "reset": "Reset filters",
+    "showResults": "Show results",
+    "results": "{count, plural, one {# piece} other {# pieces}}",
+    "resultsLabel": "Product results",
+    "empty": {
+      "title": "No pieces found",
+      "text": "Try a different search or adjust your filters."
+    }
+  },
+  "Product": {
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "shop": "Shop",
+    "size": "Size",
+    "material": "Material",
+    "color": "Color",
+    "quantity": "Quantity",
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity",
+    "addToCart": "Add to cart",
+    "added": "Added to your cart",
+    "outOfStock": "Out of stock",
+    "inStock": "In stock",
+    "lowStock": "Only {count} left",
+    "discount": "-{percent}%",
+    "description": "Description",
+    "related": "You may also love",
+    "gallery": {
+      "label": "Product images",
+      "thumbnail": "Show image {number}",
+      "zoomIn": "Click or tap the image to zoom",
+      "zoomOut": "Click or tap to zoom out"
+    },
+    "customize": {
+      "title": "Customize your bracelet",
+      "hint": "Add a short text or a photo. Preview it live inside the lens.",
+      "mode": "Customization type",
+      "modeText": "Text",
+      "modePhoto": "Photo",
+      "textLabel": "Your text",
+      "textPlaceholder": "A name or a word",
+      "counter": "{count}/{max}",
+      "photoLabel": "Your photo",
+      "choosePhoto": "Choose a photo",
+      "replacePhoto": "Replace photo",
+      "removePhoto": "Remove photo",
+      "invalidFile": "Please choose an image file.",
+      "tooLarge": "This image is too large. Please choose a file under 10 MB.",
+      "readError": "We could not read this image. Please try another one.",
+      "privacy": "Your photo stays on your device until checkout.",
+      "preview": "Live preview",
+      "previewAlt": "Preview of your customized lens",
+      "previewEmpty": "Your design appears here",
+      "summaryText": "Text: {text}",
+      "summaryPhoto": "Custom photo"
+    }
+  },
+  "Cart": {
+    "title": "Your cart",
+    "close": "Close cart",
+    "empty": {
+      "title": "Your cart is empty",
+      "text": "Discover a piece you will love.",
+      "cta": "Start shopping"
+    },
+    "items": "{count, plural, one {# item} other {# items}}",
+    "lineItems": "Cart items",
+    "subtotal": "Subtotal",
+    "shippingNote": "Shipping and payment are completed at checkout.",
+    "checkout": "Checkout",
+    "remove": "Remove {name}",
+    "quantityFor": "Quantity for {name}"
   }
 }
