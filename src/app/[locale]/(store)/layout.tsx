@@ -1,5 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
 import { use, type ReactNode } from "react";
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { hasLocale } from "next-intl";
@@ -15,11 +16,11 @@ export default function StoreLayout({
 }) {
   const { locale } = use(params);
   if (!hasLocale(routing.locales, locale)) notFound();
-  // Required so Header/Footer translations can render statically.
   setRequestLocale(locale);
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <AnnouncementBar locale={locale} />
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />

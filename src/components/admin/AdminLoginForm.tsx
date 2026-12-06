@@ -39,7 +39,13 @@ export function AdminLoginForm({ locale, nextPath }: AdminLoginFormProps) {
       });
 
       if (response.ok) {
-        router.replace(safeNext);
+        const json = (await response.json()) as {
+          data?: { user?: { mustChangePassword?: boolean } };
+        };
+        const target = json.data?.user?.mustChangePassword
+          ? `/${locale}/admin/account`
+          : safeNext;
+        router.replace(target);
         router.refresh();
         return;
       }

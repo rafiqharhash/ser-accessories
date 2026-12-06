@@ -1,0 +1,43 @@
+import { setRequestLocale } from "next-intl/server";
+import { AdminProductsClient } from "@/components/admin/AdminProductsClient";
+import type { Locale } from "@/i18n/routing";
+import { listAdminProducts } from "@/lib/admin/products-service";
+import { requireAdminPage } from "@/lib/auth/admin-guard";
+import { adminProductsQuerySchema } from "@/lib/schemas/admin-5b";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminProductsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ locale }, rawSearch] = await Promise.all([params, searchParams]);
+  setRequestLocale(locale as Locale);
+
+  const admin = await requireAdminPage(locale);
+  const parsed = adminProductsQuerySchema.safeParse(rawSearch);
+  const query = parsed.success
+    ? parsed.data
+    : {
+        search: undefined,
+        category: undefined,
+        active: "all" as const,
+        lowStock: false,
+        page: 1,
+        limit: 20,
+      };
+
+  const result = await listAdminProducts(query);
+
+  return (
+    <AdminProductsClient
+      initialItems={result.items}
+      initialPagination={result.pagination}
+      initialQuery={query}
+      adminRole={admin.role}
+    />
+  );
+}

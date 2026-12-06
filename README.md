@@ -1,7 +1,7 @@
 # Ser Accessories (سِـر)
 
 Luxury jewelry e-commerce (rings and customizable bracelets) in black & gold.
-**Phase 5A: admin dashboard for orders & payment review (plus storefront, checkout, and private S3 uploads).**
+**Phase 5B: full admin suite (Products, Shipping, Coupons, Banners, Settings, Team & Account) + private-bucket media streaming.**
 
 ## Stack
 
@@ -42,20 +42,27 @@ Requires Node.js 20.9+. The production build downloads Google Fonts (network req
 
 - Keep **Block All Public Access** enabled; no objects are public.
 - Browser uploads (`receipts/` max 5 MB, `custom/` max 10 MB) use `createPresignedPost`. Configure bucket **CORS** to allow `POST` from your site origin (`NEXT_PUBLIC_SITE_URL` / `http://localhost:3000`) with `AllowedHeaders: ["*"]` and `AllowedMethods: ["POST"]`.
-- Server IAM permissions required on `arn:aws:s3:::<S3_BUCKET>/*`: `s3:PutObject` (for presigned POST), `s3:GetObject` (HeadObject verification + admin presigned GET). In production, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` unset so the SDK uses the attached IAM role.
+- Server IAM permissions required on `arn:aws:s3:::<S3_BUCKET>/*`: `s3:PutObject` (for presigned POST), `s3:GetObject` (HeadObject verification, admin presigned GET, and `/api/media/[...key]` public catalog/banner streaming), and `s3:DeleteObject` (when `ALLOW_TEST_DATA_RESET=true` in non-production). In production, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` unset so the SDK uses the attached IAM role.
 
 ## Routes & APIs
 
 - Storefront: `/[locale]` · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/checkout` · `/[locale]/order/[orderNumber]` · `/[locale]/track` · `/[locale]/design-system`
-- Admin (protected by `src/proxy.ts` + server-side `requireAdminApi`/`requireAdminPage`): `/[locale]/admin/login` · `/[locale]/admin` · `/[locale]/admin/orders` · `/[locale]/admin/orders/[id]`
-- Public APIs (Zod-validated): `GET /api/products` · `GET /api/products/[slug]` · `GET /api/shipping-zones` · `GET /api/settings/public` · `POST /api/uploads/presign` · `POST /api/coupons/validate` · `POST /api/orders` · `POST /api/orders/track`
-- Admin APIs: `POST /api/admin/auth/login` · `POST /api/admin/auth/logout` · `GET /api/admin/me` · `GET /api/admin/stats/summary` · `GET /api/admin/orders` · `GET /api/admin/orders/export` · `GET /api/admin/orders/[id]` · `PATCH /api/admin/orders/[id]/status` · `POST /api/admin/orders/[id]/notes`
+- Admin (protected by `src/proxy.ts` + server-side `requireAdminApi`/`requireAdminPage`): `/[locale]/admin/login` · `/[locale]/admin` · `/[locale]/admin/orders` · `/[locale]/admin/orders/[id]` · `/[locale]/admin/products` · `/[locale]/admin/products/new` · `/[locale]/admin/products/[id]` · `/[locale]/admin/shipping` · `/[locale]/admin/coupons` · `/[locale]/admin/banners` · `/[locale]/admin/settings` (owner) · `/[locale]/admin/team` (owner) · `/[locale]/admin/account`
+- Public APIs (Zod-validated): `GET /api/media/[...key]` · `GET /api/products` · `GET /api/products/[slug]` · `GET /api/shipping-zones` · `GET /api/settings/public` · `POST /api/uploads/presign` · `POST /api/coupons/validate` · `POST /api/orders` · `POST /api/orders/track`
+- Admin APIs: `POST /api/admin/auth/login` · `POST /api/admin/auth/logout` · `GET /api/admin/me` · `GET /api/admin/stats/summary` · `GET /api/admin/orders` · `GET /api/admin/orders/export` · `GET /api/admin/orders/[id]` · `PATCH /api/admin/orders/[id]/status` · `POST /api/admin/orders/[id]/notes` · `GET/POST /api/admin/products` · `GET/PATCH/DELETE /api/admin/products/[id]` · `GET /api/admin/shipping` · `PATCH /api/admin/shipping/[id]` · `POST /api/admin/shipping/bulk` · `GET/POST /api/admin/coupons` · `PATCH/DELETE /api/admin/coupons/[id]` · `GET/POST /api/admin/banners` · `PATCH/DELETE /api/admin/banners/[id]` · `POST /api/admin/banners/reorder` · `GET/PATCH /api/admin/settings` (owner) · `POST /api/admin/test-data/reset` (owner) · `GET/POST /api/admin/team` (owner) · `PATCH /api/admin/team/[id]` (owner) · `POST /api/admin/account/password`
 
 ## Phase 5A (Orders & Payment Review Admin)
 
 - **Dashboard & Polling:** KPIs (awaiting review, today's orders, monthly confirmed revenue, to ship, low stock `<= 3`), oldest-first review queue, and 45-second sidebar badge polling.
 - **Orders List & CSV Export:** Multi-status, payment method, governorate, and date filters, Arabic-Indic digit search, server-side pagination/sorting, and UTF-8 BOM CSV export.
 - **Order Detail & Security:** On-demand 5-minute presigned S3 GET links (`Cache-Control: no-store`) for payment receipts (zoom/rotate/PDF) and custom bracelet photos, strict status workflow with owner-only post-confirmation cancellation (`cancelOrderAndRestoreStock`), optimistic concurrency (`version`), internal team notes, audit history, shipping tracking fields, and print packing sheets.
+
+## Phase 5B (Catalog, Promotions, Settings & Team)
+
+- **Public Media Route:** `GET /api/media/[...key]` streams S3 objects only under `products/` or `banners/` (`404` on `receipts/`, `custom/`, or `..`) with `Cache-Control: public, max-age=31536000, immutable`.
+- **Roles:** Both `owner` and `staff` manage Products (staff cannot permanently delete unordered products), Shipping, Coupons, Banners, and their own password (`/admin/account`). **Owner only:** Settings (`/admin/settings`), Team (`/admin/team`), hard-deleting unordered products, and the gated test-data reset tool (`ALLOW_TEST_DATA_RESET=true` outside production).
+- **Env Vars:** Add `ALLOW_TEST_DATA_RESET=false` (never `true` in production).
+- **Manual Test:** Sign in as the seeded owner (verify forced password warning until updated), create/reorder a product and banner via S3 upload and confirm they render on `/[locale]/shop` and `/[locale]` via `/api/media/...`, test shipping bulk fee update, coupon delete block after use, and staff creation with forced password change on first login.
 
 ## Scripts
 

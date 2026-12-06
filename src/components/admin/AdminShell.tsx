@@ -5,8 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
-import { Badge, Drawer } from "@/components/ui";
-import { Link, usePathname } from "@/i18n/navigation";
+import { Badge, buttonStyles, Drawer } from "@/components/ui";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { AuthenticatedAdmin } from "@/lib/auth/admin-guard";
 import { cn } from "@/lib/cn";
 
@@ -16,13 +16,18 @@ export interface AdminShellProps {
   children: ReactNode;
 }
 
-const COMING_SOON_ITEMS = [
-  "products",
-  "shipping",
-  "coupons",
-  "banners",
-  "settings",
-  "staff",
+const GENERAL_NAV = [
+  { key: "dashboard", href: "/admin" },
+  { key: "orders", href: "/admin/orders" },
+  { key: "products", href: "/admin/products" },
+  { key: "shipping", href: "/admin/shipping" },
+  { key: "coupons", href: "/admin/coupons" },
+  { key: "banners", href: "/admin/banners" },
+] as const;
+
+const OWNER_NAV = [
+  { key: "settings", href: "/admin/settings" },
+  { key: "staff", href: "/admin/team" },
 ] as const;
 
 export function AdminShell({ admin, initialReviewCount, children }: AdminShellProps) {
@@ -31,9 +36,21 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
   const tBrand = useTranslations("Brand");
   const locale = useLocale();
   const pathname = usePathname();
+  const router = useRouter();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [reviewCount, setReviewCount] = useState(initialReviewCount);
+
+  // Force staff accounts with temporary passwords onto /admin/account.
+  useEffect(() => {
+    if (
+      admin.role === "staff" &&
+      admin.mustChangePassword &&
+      pathname !== "/admin/account"
+    ) {
+      router.replace("/admin/account");
+    }
+  }, [admin.role, admin.mustChangePassword, pathname, router]);
 
   // Poll awaiting-payment-review count every 45s (no websockets).
   useEffect(() => {
@@ -62,63 +79,82 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
     };
   }, []);
 
-  const isDashboard = pathname === "/admin";
-  const isOrders = pathname === "/admin/orders" || pathname.startsWith("/admin/orders/");
-
   const formattedCount = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en").format(
     reviewCount,
   );
 
+  function isActivePath(href: string): boolean {
+    if (href === "/admin") return pathname === "/admin";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
   function renderNav(onNavigate?: () => void) {
     return (
       <nav aria-label={tNav("sidebar")} className="flex flex-col gap-1.5">
+        {GENERAL_NAV.map((item) => {
+          const active = isActivePath(item.href);
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center justify-between border px-4 py-2.5 font-heading text-sm transition-colors duration-300",
+                active
+                  ? "border-gold bg-gold/15 text-gold-light"
+                  : "border-transparent text-cream/85 hover:border-gold/30 hover:text-gold",
+              )}
+            >
+              <span>{tNav(item.key)}</span>
+              {item.key === "orders" && reviewCount > 0 && (
+                <Badge variant="gold" className="px-2 py-0 text-[11px]">
+                  {formattedCount}
+                </Badge>
+              )}
+            </Link>
+          );
+        })}
+
+        {admin.role === "owner" && (
+          <>
+            <div className="my-2 gold-line opacity-40" />
+            {OWNER_NAV.map((item) => {
+              const active = isActivePath(item.href);
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center justify-between border px-4 py-2.5 font-heading text-sm transition-colors duration-300",
+                    active
+                      ? "border-gold bg-gold/15 text-gold-light"
+                      : "border-transparent text-cream/85 hover:border-gold/30 hover:text-gold",
+                  )}
+                >
+                  <span>{tNav(item.key)}</span>
+                </Link>
+              );
+            })}
+          </>
+        )}
+
+        <div className="my-2 gold-line opacity-40" />
         <Link
-          href="/admin"
+          href="/admin/account"
           onClick={onNavigate}
-          aria-current={isDashboard ? "page" : undefined}
+          aria-current={isActivePath("/admin/account") ? "page" : undefined}
           className={cn(
             "flex items-center justify-between border px-4 py-2.5 font-heading text-sm transition-colors duration-300",
-            isDashboard
+            isActivePath("/admin/account")
               ? "border-gold bg-gold/15 text-gold-light"
               : "border-transparent text-cream/85 hover:border-gold/30 hover:text-gold",
           )}
         >
-          <span>{tNav("dashboard")}</span>
+          <span>{tNav("account")}</span>
         </Link>
-
-        <Link
-          href="/admin/orders"
-          onClick={onNavigate}
-          aria-current={isOrders ? "page" : undefined}
-          className={cn(
-            "flex items-center justify-between border px-4 py-2.5 font-heading text-sm transition-colors duration-300",
-            isOrders
-              ? "border-gold bg-gold/15 text-gold-light"
-              : "border-transparent text-cream/85 hover:border-gold/30 hover:text-gold",
-          )}
-        >
-          <span>{tNav("orders")}</span>
-          {reviewCount > 0 && (
-            <Badge variant="gold" className="px-2 py-0 text-[11px]">
-              {formattedCount}
-            </Badge>
-          )}
-        </Link>
-
-        <div className="my-3 gold-line opacity-40" />
-
-        {COMING_SOON_ITEMS.map((key) => (
-          <div
-            key={key}
-            aria-disabled="true"
-            className="flex cursor-not-allowed items-center justify-between px-4 py-2 text-sm text-muted/65"
-          >
-            <span>{tNav(key)}</span>
-            <span className="border border-muted/30 px-2 py-0.5 text-[10px] tracking-wider">
-              {tNav("soonBadge")}
-            </span>
-          </div>
-        ))}
       </nav>
     );
   }
@@ -186,6 +222,20 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
             <AdminLogoutButton />
           </div>
         </header>
+
+        {admin.mustChangePassword && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/50 bg-amber-400/10 px-4 py-3 text-sm text-amber-200 sm:px-6 print:hidden"
+          >
+            <p>{tNav("mustChangePasswordBanner")}</p>
+            {pathname !== "/admin/account" && (
+              <Link href="/admin/account" className={buttonStyles("outline", "sm")}>
+                {tNav("mustChangePasswordCta")}
+              </Link>
+            )}
+          </div>
+        )}
 
         <main className="flex-1 p-4 sm:p-8 print:p-0">{children}</main>
       </div>
