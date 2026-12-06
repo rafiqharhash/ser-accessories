@@ -1,13 +1,14 @@
 # Ser Accessories (سِـر)
 
 Luxury jewelry e-commerce (rings and customizable bracelets) in black & gold.
-**Phase 1: project setup and design system** — no store features yet.
+**Phase 3: MongoDB (Mongoose) data layer, public API routes, and admin auth foundation.**
 
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS v4
 - next-intl — locales `ar` (default, RTL) and `en`, routes `/ar` and `/en`
-- MongoDB + Mongoose (connection helper only)
+- MongoDB + Mongoose (models, cached server reads, and idempotent seed script)
+- Zod (request validation) + Jose + bcryptjs (JWT httpOnly session auth)
 - ESLint + Prettier, absolute imports with `@/`
 
 ## Setup
@@ -18,49 +19,66 @@ npm install
 
 # 2. Configure environment
 cp .env.example .env.local
-# edit .env.local (MONGODB_URI, AWS_REGION, S3_BUCKET, NEXT_PUBLIC_SITE_URL)
+# set MONGODB_URI, AUTH_SECRET, ADMIN_SEED_EMAIL, ADMIN_SEED_PASSWORD
 
-# 3. Run the dev server
+# 3. Seed MongoDB (idempotent: 12 products, 27 Egypt governorates, settings, owner admin)
+npm run seed
+
+# 4. Run the dev server
 npm run dev
 ```
 
-Open <http://localhost:3000> (redirects to `/ar`). Design system: `/ar/design-system`, `/en/design-system`.
+Open <http://localhost:3000> (redirects to `/ar`).
+Admin login: `/ar/admin/login` or `/en/admin/login`.
+Design system: `/ar/design-system` or `/en/design-system`.
 
-Requires Node.js 20.9+. The build downloads Google Fonts, so it needs network access.
+Requires Node.js 20.9+. The production build downloads Google Fonts (network required), while MongoDB-backed storefront pages render dynamically at request time using tagged `unstable_cache` (`revalidate: 300`) so `npm run build` does not require a live database connection.
 
-## Routes (Phase 2, mock data)
+## Routes & APIs
 
-`/[locale]` home · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/design-system` · `/[locale]/admin` (placeholder).
-
-Products come from `src/lib/mock/products.ts` through the async data layer in `src/lib/products.ts`; the `Product` type is in `src/types/product.ts`. Placeholder SVG images are generated with `node scripts/generate-placeholders.mjs`.
+- Storefront: `/[locale]` · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/design-system`
+- Admin (protected by `src/proxy.ts`): `/[locale]/admin/login` · `/[locale]/admin`
+- Public APIs (Zod-validated): `GET /api/products` · `GET /api/products/[slug]` · `GET /api/shipping-zones` · `GET /api/settings/public`
+- Admin Auth APIs: `POST /api/admin/auth/login` · `POST /api/admin/auth/logout` · `GET /api/admin/me`
 
 ## Scripts
 
-| Script                 | Purpose                    |
-| ---------------------- | -------------------------- |
-| `npm run dev`          | Dev server                 |
-| `npm run build`        | Production build           |
-| `npm start`            | Serve the production build |
-| `npm run lint`         | ESLint                     |
-| `npm run typecheck`    | `tsc --noEmit`             |
-| `npm run format`       | Prettier (write)           |
-| `npm run format:check` | Prettier (check)           |
+| Script                 | Purpose                                    |
+| ---------------------- | ------------------------------------------ |
+| `npm run dev`          | Dev server                                 |
+| `npm run seed`         | Seed products, zones, settings, owner user |
+| `npm run build`        | Production build                           |
+| `npm start`            | Serve the production build                 |
+| `npm run lint`         | ESLint                                     |
+| `npm run typecheck`    | `tsc --noEmit`                             |
+| `npm run format`       | Prettier (write)                           |
+| `npm run format:check` | Prettier (check)                           |
 
 ## Structure
 
 ```
+scripts/
+  seed.ts                 Idempotent MongoDB seed script
 src/
   app/[locale]/
-    layout.tsx          <html lang dir>, fonts, providers
-    (store)/            Header + Footer layout, home, design-system
-    admin/              placeholder
-  components/ui/        Button, Input, Textarea, Select, Card, Badge, Modal, Toast
-  components/layout/    Header, Footer, MobileNav, LanguageSwitcher
-  i18n/                 routing, request config, navigation helpers
-  lib/                  mongodb.ts, fonts.ts, cn.ts
-  messages/             ar.json, en.json
-  models/               Mongoose models (later phases)
-  proxy.ts              next-intl locale routing
+    layout.tsx            <html lang dir>, fonts, providers
+    (store)/              Header + Footer layout, home, shop, product, design-system
+    admin/                Protected admin placeholder & login page
+  app/api/
+    products/             Public product list & detail endpoints
+    shipping-zones/       Active Egyptian governorate shipping fees
+    settings/public/      Public store settings (WhatsApp, payment handles)
+    admin/                Admin auth & session endpoints
+  components/             ui/, layout/, home/, shop/, product/, cart/, admin/
+  i18n/                   routing, request config, navigation helpers
+  lib/
+    db.ts                 Cached Mongoose connection
+    data/                 Cached MongoDB queries (products, shipping-zones, settings)
+    auth/                 JWT helpers, cookie session, login rate limiter
+    api.ts                Consistent JSON response helpers
+  messages/               ar.json, en.json
+  models/                 Product, ShippingZone, Order, AdminUser, Coupon, Banner, Settings
+  proxy.ts                Locale routing + admin route/API protection
 ```
 
 ## Design conventions

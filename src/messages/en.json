@@ -73,7 +73,30 @@
   },
   "Admin": {
     "title": "Admin",
-    "placeholder": "The admin area is a placeholder and will be built in a later phase."
+    "comingSoon": "Dashboard coming soon",
+    "placeholder": "The admin foundation and authentication are ready. Management tools arrive in the next phase.",
+    "signedInAs": "Signed in as",
+    "logout": "Sign out",
+    "loggingOut": "Signing out...",
+    "backToStore": "Back to store",
+    "roles": {
+      "owner": "Owner",
+      "staff": "Staff"
+    },
+    "login": {
+      "eyebrow": "Administration",
+      "title": "Admin sign in",
+      "subtitle": "Enter your credentials to access the Ser Accessories workspace.",
+      "emailLabel": "Email address",
+      "emailPlaceholder": "admin@ser-accessories.com",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter your password",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "invalidCredentials": "Invalid email or password.",
+      "rateLimited": "Too many failed attempts. Please wait a few minutes and try again.",
+      "genericError": "Unable to sign in right now. Please try again."
+    }
   },
   "DesignSystem": {
     "title": "Design System",
