@@ -1,6 +1,7 @@
+import { syncCartPhotos } from "@/lib/photo-store";
 import type { CartItem } from "@/types/cart";
 
-const STORAGE_KEY = "ser-cart-v1";
+const STORAGE_KEY = "ser-cart-v2";
 const EMPTY: CartItem[] = [];
 
 type Listener = () => void;
@@ -8,6 +9,16 @@ const listeners = new Set<Listener>();
 
 let cachedRaw: string | null = null;
 let cachedItems: CartItem[] = EMPTY;
+
+function isCustomization(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (typeof value !== "object" || value === null) return false;
+  const c = value as { type?: unknown; text?: unknown; photoId?: unknown };
+  return (
+    (c.type === "text" && typeof c.text === "string") ||
+    (c.type === "photo" && typeof c.photoId === "string")
+  );
+}
 
 function isCartItem(value: unknown): value is CartItem {
   if (typeof value !== "object" || value === null) return false;
@@ -17,7 +28,9 @@ function isCartItem(value: unknown): value is CartItem {
     typeof item.productId === "string" &&
     typeof item.unitPrice === "number" &&
     typeof item.quantity === "number" &&
-    typeof item.name === "object"
+    item.name !== null &&
+    typeof item.name === "object" &&
+    isCustomization(item.customization)
   );
 }
 
@@ -49,7 +62,15 @@ export function getServerCartSnapshot(): CartItem[] {
 export function subscribeToCart(listener: Listener): () => void {
   listeners.add(listener);
   const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) listener();
+    if (event.key === STORAGE_KEY || event.key === null) {
+      const items = getCartSnapshot();
+      syncCartPhotos(
+        items.flatMap((item) =>
+          item.customization?.type === "photo" ? [item.customization.photoId] : [],
+        ),
+      );
+      listener();
+    }
   };
   window.addEventListener("storage", onStorage);
   return () => {
@@ -59,6 +80,11 @@ export function subscribeToCart(listener: Listener): () => void {
 }
 
 export function writeCart(items: CartItem[]): void {
+  syncCartPhotos(
+    items.flatMap((item) =>
+      item.customization?.type === "photo" ? [item.customization.photoId] : [],
+    ),
+  );
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch {

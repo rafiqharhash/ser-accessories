@@ -271,7 +271,29 @@
       "previewAlt": "معاينة العدسة المخصصة",
       "previewEmpty": "يظهر تصميمك هنا",
       "summaryText": "النص: {text}",
-      "summaryPhoto": "صورة مخصصة"
+      "summaryPhoto": "صورة مخصصة",
+      "designMode": "وضع التصميم",
+      "sameForAll": "نفس التصميم للجميع ({count})",
+      "differentForEach": "تصميم مختلف لكل سوار",
+      "maxDifferentHint": "التصاميم المختلفة متاحة حتى {max} أساور. احتفظ بنفس التصميم للجميع ({count}) أو قلّل الكمية.",
+      "maxDifferentExceeded": "التصاميم المختلفة محدودة بـ {max} أساور في المرة الواحدة. للكميات الأكبر، استخدم نفس التصميم للجميع.",
+      "switchToSame": "استخدام نفس التصميم للجميع",
+      "braceletOf": "السوار {current} من {total}",
+      "prevBracelet": "السوار السابق",
+      "nextBracelet": "السوار التالي",
+      "braceletTabs": "تصاميم الأساور",
+      "designNumber": "#{number}",
+      "braceletTabLabel": "السوار {number} — {status}",
+      "statusComplete": "مكتمل",
+      "statusIncomplete": "غير مكتمل",
+      "incompletePrompt": "أكمل تصميم كل سوار قبل الإضافة إلى السلة:",
+      "jumpToBracelet": "الانتقال إلى السوار {number}",
+      "confirmDiscardLowerTitle": "حذف التصاميم الإضافية؟",
+      "confirmDiscardLowerBody": "تقليل الكمية إلى {count} سيحذف {discarded, plural, one {تصميماً واحداً محفوظاً} two {تصميمين محفوظين} few {# تصاميم محفوظة} many {# تصميماً محفوظاً} other {# تصميم محفوظ}}.",
+      "confirmSwitchSameTitle": "استخدام تصميم واحد للجميع؟",
+      "confirmSwitchSameBody": "سيتم الاحتفاظ بتصميم السوار #1 كتصميم مشترك للجميع، وحذف {discarded, plural, one {تصميم آخر واحد} two {تصميمين آخرين} few {# تصاميم أخرى} many {# تصميماً آخر} other {# تصميم آخر}}.",
+      "confirmDiscardAction": "حذف والمتابعة",
+      "confirmCancelAction": "العودة للتعديل"
     }
   },
   "Cart": {
@@ -288,6 +310,11 @@
     "shippingNote": "يتم إكمال الشحن والدفع عند إتمام الطلب.",
     "checkout": "إتمام الطلب",
     "remove": "حذف {name}",
-    "quantityFor": "الكمية لـ {name}"
+    "quantityFor": "الكمية لـ {name}",
+    "designLabel": "#{number}",
+    "groupCount": "{count, plural, one {تصميم مخصص واحد} two {تصميمان مخصصان} few {# تصاميم مخصصة} many {# تصميماً مخصصاً} other {# تصميم مخصص}}",
+    "photoLostBanner": "تم مسح بعض الصور المخصصة بعد إعادة تحميل الصفحة. يرجى إعادة إضافتها قبل إتمام الطلب.",
+    "photoLostItem": "الصورة غير متوفرة بعد إعادة تحميل الصفحة.",
+    "reuploadLink": "إعادة إضافة التصميم"
   }
 }

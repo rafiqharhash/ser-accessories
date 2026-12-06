@@ -271,7 +271,29 @@
       "previewAlt": "Preview of your customized lens",
       "previewEmpty": "Your design appears here",
       "summaryText": "Text: {text}",
-      "summaryPhoto": "Custom photo"
+      "summaryPhoto": "Custom photo",
+      "designMode": "Design mode",
+      "sameForAll": "Same design for all {count}",
+      "differentForEach": "Different design for each",
+      "maxDifferentHint": "Different designs support up to {max} bracelets. Keep the same design for all {count} or lower the quantity.",
+      "maxDifferentExceeded": "Different designs are limited to {max} bracelets at once. For larger quantities, use the same design for all.",
+      "switchToSame": "Use same design for all",
+      "braceletOf": "Bracelet {current} of {total}",
+      "prevBracelet": "Previous bracelet",
+      "nextBracelet": "Next bracelet",
+      "braceletTabs": "Bracelet designs",
+      "designNumber": "#{number}",
+      "braceletTabLabel": "Bracelet {number} — {status}",
+      "statusComplete": "Complete",
+      "statusIncomplete": "Incomplete",
+      "incompletePrompt": "Complete all bracelet designs before adding to cart:",
+      "jumpToBracelet": "Go to bracelet {number}",
+      "confirmDiscardLowerTitle": "Discard extra designs?",
+      "confirmDiscardLowerBody": "Lowering the quantity to {count} will discard {discarded, plural, one {# saved design} other {# saved designs}}.",
+      "confirmSwitchSameTitle": "Use one design for all?",
+      "confirmSwitchSameBody": "Bracelet #1's design will be kept as the shared design, and {discarded, plural, one {# other design} other {# other designs}} will be discarded.",
+      "confirmDiscardAction": "Discard and continue",
+      "confirmCancelAction": "Keep editing"
     }
   },
   "Cart": {
@@ -288,6 +310,11 @@
     "shippingNote": "Shipping and payment are completed at checkout.",
     "checkout": "Checkout",
     "remove": "Remove {name}",
-    "quantityFor": "Quantity for {name}"
+    "quantityFor": "Quantity for {name}",
+    "designLabel": "#{number}",
+    "groupCount": "{count, plural, one {# custom design} other {# custom designs}}",
+    "photoLostBanner": "Some custom photos were cleared after reloading the page. Please re-add them before checkout.",
+    "photoLostItem": "Photo unavailable after page reload.",
+    "reuploadLink": "Re-add design"
   }
 }
