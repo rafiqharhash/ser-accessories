@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ser Accessories (سِـر)
 
-## Getting Started
+Luxury jewelry e-commerce (rings and customizable bracelets) in black & gold.
+**Phase 1: project setup and design system** — no store features yet.
 
-First, run the development server:
+## Stack
+
+- Next.js (App Router) + TypeScript + Tailwind CSS v4
+- next-intl — locales `ar` (default, RTL) and `en`, routes `/ar` and `/en`
+- MongoDB + Mongoose (connection helper only)
+- ESLint + Prettier, absolute imports with `@/`
+
+## Setup
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure environment
+cp .env.example .env.local
+# edit .env.local (MONGODB_URI, AWS_REGION, S3_BUCKET, NEXT_PUBLIC_SITE_URL)
+
+# 3. Run the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000> (redirects to `/ar`). Design system: `/ar/design-system`, `/en/design-system`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Requires Node.js 20.9+. The build downloads Google Fonts, so it needs network access.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Script                 | Purpose                    |
+| ---------------------- | -------------------------- |
+| `npm run dev`          | Dev server                 |
+| `npm run build`        | Production build           |
+| `npm start`            | Serve the production build |
+| `npm run lint`         | ESLint                     |
+| `npm run typecheck`    | `tsc --noEmit`             |
+| `npm run format`       | Prettier (write)           |
+| `npm run format:check` | Prettier (check)           |
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+  app/[locale]/
+    layout.tsx          <html lang dir>, fonts, providers
+    (store)/            Header + Footer layout, home, design-system
+    admin/              placeholder
+  components/ui/        Button, Input, Textarea, Select, Card, Badge, Modal, Toast
+  components/layout/    Header, Footer, MobileNav, LanguageSwitcher
+  i18n/                 routing, request config, navigation helpers
+  lib/                  mongodb.ts, fonts.ts, cn.ts
+  messages/             ar.json, en.json
+  models/               Mongoose models (later phases)
+  proxy.ts              next-intl locale routing
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Design conventions
 
-## Deploy on Vercel
+- Tokens (`ink`, `charcoal`, `gold`, `gold-light`, `gold-dark`, `cream`, `muted`) live in `@theme` in `src/app/globals.css`.
+- `font-heading` / `font-body` switch automatically with the locale (Cinzel + Cormorant Garamond for English, Reem Kufi + Noto Naskh Arabic for Arabic).
+- Use logical utilities only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) so components are RTL-safe.
+- No hardcoded UI strings — add keys to **both** `src/messages/ar.json` and `src/messages/en.json`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Publishing to GitHub
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+gh repo create ser-accessories --private --source=. --remote=origin --push
+# or: git remote add origin git@github.com:<you>/ser-accessories.git && git push -u origin main
+```

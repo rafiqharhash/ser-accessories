@@ -1,0 +1,28 @@
+import { setRequestLocale } from "next-intl/server";
+import { use, type ReactNode } from "react";
+import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/Header";
+import { hasLocale } from "next-intl";
+import { notFound } from "next/navigation";
+import { routing } from "@/i18n/routing";
+
+export default function StoreLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = use(params);
+  if (!hasLocale(routing.locales, locale)) notFound();
+  // Required so Header/Footer translations can render statically.
+  setRequestLocale(locale);
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Header />
+      <main className="flex-1">{children}</main>
+      <Footer />
+    </div>
+  );
+}
