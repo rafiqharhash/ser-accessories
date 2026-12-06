@@ -4,10 +4,56 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useCart } from "@/components/cart/CartProvider";
 import { QuantityStepper } from "@/components/product/QuantityStepper";
-import { Button, buttonStyles, Drawer } from "@/components/ui";
-import { LensPreview } from "@/components/ui/LensPreview";
+import { Badge, Button, buttonStyles, Drawer, LensPreview } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { isPhotoLost } from "@/lib/customization";
 import { formatPrice, localize } from "@/lib/format";
+import { getPhotoUrl } from "@/lib/photo-store";
+import type { CartItem } from "@/types/cart";
+
+type CartEntry =
+  | { kind: "single"; item: CartItem }
+  | { kind: "group"; groupId: string; items: CartItem[] };
+
+function groupCartItems(items: CartItem[]): CartEntry[] {
+  const groups = new Map<string, CartItem[]>();
+  const entries: CartEntry[] = [];
+
+  for (const item of items) {
+    if (!item.groupId) {
+      entries.push({ kind: "single", item });
+      continue;
+    }
+    let list = groups.get(item.groupId);
+    if (!list) {
+      list = [];
+      groups.set(item.groupId, list);
+      entries.push({ kind: "group", groupId: item.groupId, items: list });
+    }
+    list.push(item);
+  }
+
+  return entries.map((entry) =>
+    entry.kind === "group" && entry.items.length === 1
+      ? { kind: "single", item: entry.items[0] }
+      : entry,
+  );
+}
+
+function RemoveIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+    >
+      <path d="m4 4 12 12M16 4 4 16" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export function CartDrawer() {
   const t = useTranslations("Cart");
@@ -18,6 +64,55 @@ export function CartDrawer() {
   const locale = useLocale();
   const { items, count, subtotal, isOpen, closeCart, setQuantity, removeItem } =
     useCart();
+
+  const entries = groupCartItems(items);
+  const hasLostPhotos = items.some(isPhotoLost);
+
+  function renderCustomization(item: CartItem) {
+    const custom = item.customization;
+    if (!custom) return null;
+
+    if (isPhotoLost(item)) {
+      return (
+        <div
+          role="status"
+          className="space-y-1.5 border border-amber-400/40 bg-ink/60 px-3 py-2 text-xs text-amber-200"
+        >
+          <p>{t("photoLostItem")}</p>
+          <Link
+            href={`/product/${item.slug}`}
+            onClick={closeCart}
+            className="inline-block text-gold underline underline-offset-4 transition-colors hover:text-gold-light"
+          >
+            {t("reuploadLink")}
+          </Link>
+        </div>
+      );
+    }
+
+    const photoUrl = custom.type === "photo" ? getPhotoUrl(custom.photoId) : undefined;
+    const text = custom.type === "text" ? custom.text : undefined;
+
+    return (
+      <div className="flex items-center gap-3">
+        <LensPreview
+          text={text}
+          photo={photoUrl}
+          alt={tp("previewAlt")}
+          className="max-w-32"
+        />
+        <p className="text-xs text-gold-light">
+          {text ? tp("summaryText", { text }) : tp("summaryPhoto")}
+        </p>
+      </div>
+    );
+  }
+
+  function variantSummary(item: CartItem): string {
+    return [item.size, item.material && tm(item.material), item.color && tc(item.color)]
+      .filter(Boolean)
+      .join(" · ");
+  }
 
   return (
     <Drawer
@@ -68,86 +163,154 @@ export function CartDrawer() {
         </div>
       ) : (
         <>
+          {hasLostPhotos && (
+            <div
+              role="alert"
+              className="mb-4 border border-amber-400/50 bg-amber-400/10 px-4 py-3 text-xs leading-relaxed text-amber-200"
+            >
+              {t("photoLostBanner")}
+            </div>
+          )}
+
           <p className="mb-4 text-sm text-muted">{t("items", { count })}</p>
           <ul aria-label={t("lineItems")} className="divide-y divide-gold/15">
-            {items.map((item) => {
-              const name = localize(item.name, locale);
-              const custom = item.customization;
-              const details = [
-                item.size,
-                item.material && tm(item.material),
-                item.color && tc(item.color),
-              ].filter(Boolean);
-              return (
-                <li key={item.id} className="flex gap-4 py-5">
-                  <Link
-                    href={`/product/${item.slug}`}
-                    onClick={closeCart}
-                    className="relative block size-24 shrink-0 overflow-hidden border border-gold/25"
-                  >
-                    <Image
-                      src={item.image}
-                      alt={name}
-                      fill
-                      sizes="96px"
-                      className="object-cover"
-                    />
-                  </Link>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-base leading-snug text-cream">{name}</h3>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.id)}
-                        aria-label={t("remove", { name })}
-                        className="text-muted transition-colors duration-300 hover:text-gold"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          className="size-4"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                        >
-                          <path d="m4 4 12 12M16 4 4 16" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    </div>
-                    {details.length > 0 && (
-                      <p className="text-sm text-muted">{details.join(" · ")}</p>
-                    )}
-                    {(custom?.text || custom?.photo) && (
-                      <div className="flex items-center gap-3">
-                        <LensPreview
-                          text={custom.text}
-                          photo={custom.photo}
-                          alt={tp("previewAlt")}
-                          className="max-w-32"
-                        />
-                        <p className="text-xs text-gold-light">
-                          {custom.text
-                            ? tp("summaryText", { text: custom.text })
-                            : tp("summaryPhoto")}
-                        </p>
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between gap-3 pt-1">
-                      <QuantityStepper
-                        value={item.quantity}
-                        max={item.maxQuantity}
-                        min={0}
-                        size="sm"
-                        onChange={(next) => setQuantity(item.id, next)}
-                        label={t("quantityFor", { name })}
-                        increaseLabel={tProduct("increase")}
-                        decreaseLabel={tProduct("decrease")}
+            {entries.map((entry) => {
+              if (entry.kind === "single") {
+                const { item } = entry;
+                const name = localize(item.name, locale);
+                const details = variantSummary(item);
+
+                return (
+                  <li key={item.id} className="flex gap-4 py-5">
+                    <Link
+                      href={`/product/${item.slug}`}
+                      onClick={closeCart}
+                      className="relative block size-24 shrink-0 overflow-hidden border border-gold/25"
+                    >
+                      <Image
+                        src={item.image}
+                        alt={name}
+                        fill
+                        sizes="96px"
+                        className="object-cover"
                       />
-                      <span className="text-gold-light">
-                        {formatPrice(item.unitPrice * item.quantity, locale)}
-                      </span>
+                    </Link>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base leading-snug text-cream">{name}</h3>
+                          {item.designNumber !== undefined && (
+                            <Badge variant="outline">
+                              {t("designLabel", { number: item.designNumber })}
+                            </Badge>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          aria-label={t("remove", { name })}
+                          className="text-muted transition-colors duration-300 hover:text-gold"
+                        >
+                          <RemoveIcon />
+                        </button>
+                      </div>
+                      {details && <p className="text-sm text-muted">{details}</p>}
+                      {renderCustomization(item)}
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <QuantityStepper
+                          value={item.quantity}
+                          max={item.maxQuantity}
+                          min={0}
+                          size="sm"
+                          onChange={(next) => setQuantity(item.id, next)}
+                          label={t("quantityFor", { name })}
+                          increaseLabel={tProduct("increase")}
+                          decreaseLabel={tProduct("decrease")}
+                        />
+                        <span className="text-gold-light">
+                          {formatPrice(item.unitPrice * item.quantity, locale)}
+                        </span>
+                      </div>
+                    </div>
+                  </li>
+                );
+              }
+
+              const head = entry.items[0];
+              const name = localize(head.name, locale);
+              const details = variantSummary(head);
+              const groupSubtotal = entry.items.reduce(
+                (sum, line) => sum + line.unitPrice * line.quantity,
+                0,
+              );
+
+              return (
+                <li key={entry.groupId} className="py-5">
+                  <div className="flex gap-4">
+                    <Link
+                      href={`/product/${head.slug}`}
+                      onClick={closeCart}
+                      className="relative block size-20 shrink-0 overflow-hidden border border-gold/25"
+                    >
+                      <Image
+                        src={head.image}
+                        alt={name}
+                        fill
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    </Link>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-base leading-snug text-cream">{name}</h3>
+                        <span className="text-sm text-gold-light">
+                          {formatPrice(groupSubtotal, locale)}
+                        </span>
+                      </div>
+                      {details && <p className="text-sm text-muted">{details}</p>}
+                      <p className="text-xs text-gold">
+                        {t("groupCount", { count: entry.items.length })}
+                      </p>
                     </div>
                   </div>
+
+                  <ul className="mt-4 space-y-4 border-s border-gold/30 ps-4">
+                    {entry.items.map((item, idx) => {
+                      const number = item.designNumber ?? idx + 1;
+                      const label = t("designLabel", { number });
+                      return (
+                        <li key={item.id} className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <Badge variant="outline">{label}</Badge>
+                            <button
+                              type="button"
+                              onClick={() => removeItem(item.id)}
+                              aria-label={t("remove", { name: `${name} ${label}` })}
+                              className="text-muted transition-colors duration-300 hover:text-gold"
+                            >
+                              <RemoveIcon />
+                            </button>
+                          </div>
+                          {renderCustomization(item)}
+                          <div className="flex items-center justify-between gap-3 pt-1">
+                            <QuantityStepper
+                              value={item.quantity}
+                              max={item.maxQuantity}
+                              min={0}
+                              size="sm"
+                              onChange={(next) => setQuantity(item.id, next)}
+                              label={t("quantityFor", { name: `${name} ${label}` })}
+                              increaseLabel={tProduct("increase")}
+                              decreaseLabel={tProduct("decrease")}
+                            />
+                            <span className="text-sm text-gold-light">
+                              {formatPrice(item.unitPrice * item.quantity, locale)}
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </li>
               );
             })}

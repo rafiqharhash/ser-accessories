@@ -27,6 +27,8 @@ interface CartContextValue {
   openCart: () => void;
   closeCart: () => void;
   addItem: (item: NewCartItem) => void;
+  /** Adds several lines in one write (used by "different design for each"). */
+  addItems: (items: NewCartItem[]) => void;
   setQuantity: (id: string, quantity: number) => void;
   removeItem: (id: string) => void;
 }
@@ -35,7 +37,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 function lineId(item: NewCartItem): string {
   // Customized lines are always unique; plain lines merge by variant.
-  if (item.customization?.text || item.customization?.photo) {
+  if (item.customization) {
     return `${item.productId}:custom:${crypto.randomUUID()}`;
   }
   return [item.productId, item.size, item.material, item.color].join(":");
@@ -49,27 +51,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
   const [isOpen, setIsOpen] = useState(false);
 
-  const addItem = useCallback((item: NewCartItem) => {
-    const current = getCartSnapshot();
-    const id = lineId(item);
-    const quantity = item.quantity ?? 1;
-    const existing = current.find((line) => line.id === id);
-    if (existing) {
-      writeCart(
-        current.map((line) =>
-          line.id === id
-            ? { ...line, quantity: Math.min(line.maxQuantity, line.quantity + quantity) }
-            : line,
-        ),
-      );
-    } else {
-      writeCart([
-        ...current,
-        { ...item, id, quantity: Math.min(item.maxQuantity, quantity) },
-      ]);
+  const addItems = useCallback((newItems: NewCartItem[]) => {
+    let next = [...getCartSnapshot()];
+    for (const item of newItems) {
+      const id = lineId(item);
+      const quantity = item.quantity ?? 1;
+      const index = next.findIndex((line) => line.id === id);
+      if (index >= 0) {
+        const line = next[index];
+        next[index] = {
+          ...line,
+          quantity: Math.min(line.maxQuantity, line.quantity + quantity),
+        };
+      } else {
+        next = [...next, { ...item, id, quantity: Math.min(item.maxQuantity, quantity) }];
+      }
     }
+    writeCart(next);
     setIsOpen(true);
   }, []);
+
+  const addItem = useCallback((item: NewCartItem) => addItems([item]), [addItems]);
 
   const setQuantity = useCallback((id: string, quantity: number) => {
     const current = getCartSnapshot();
@@ -97,10 +99,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       openCart: () => setIsOpen(true),
       closeCart: () => setIsOpen(false),
       addItem,
+      addItems,
       setQuantity,
       removeItem,
     }),
-    [items, isOpen, addItem, setQuantity, removeItem],
+    [items, isOpen, addItem, addItems, setQuantity, removeItem],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

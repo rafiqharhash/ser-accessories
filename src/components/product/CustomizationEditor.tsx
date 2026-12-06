@@ -2,42 +2,48 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Input, LensPreview } from "@/components/ui";
+import { Button, buttonStyles, Input, LensPreview } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { ImageProcessingError, processPhoto } from "@/lib/image";
-import type { CartCustomization } from "@/types/cart";
+import type { Draft } from "@/lib/customization";
+import { ImageProcessingError, validatePhoto } from "@/lib/image";
+import { addPhoto, getPhotoUrl } from "@/lib/photo-store";
 import type { ProductCustomization } from "@/types/product";
 
 export interface CustomizationEditorProps {
   config: ProductCustomization;
-  value: CartCustomization;
-  onChange: (value: CartCustomization) => void;
+  draft: Draft;
+  onChange: (draft: Draft) => void;
+  idPrefix: string;
+  embedded?: boolean;
 }
 
 export function CustomizationEditor({
   config,
-  value,
+  draft,
   onChange,
+  idPrefix,
+  embedded = false,
 }: CustomizationEditorProps) {
   const t = useTranslations("Product.customize");
   const fileInput = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<"text" | "photo">(config.allowText ? "text" : "photo");
   const [error, setError] = useState<string>();
 
   const showTabs = config.allowText && config.allowPhoto;
+  const photoUrl = draft.type === "photo" ? getPhotoUrl(draft.photoId) : undefined;
 
   function switchMode(next: "text" | "photo") {
-    setMode(next);
+    if (next === draft.type) return;
     setError(undefined);
-    // Only one customization type is kept at a time.
-    onChange({});
+    onChange({ type: next, text: "", photoId: undefined });
   }
 
   async function onFile(file: File | undefined) {
     if (!file) return;
     setError(undefined);
     try {
-      onChange({ photo: await processPhoto(file) });
+      await validatePhoto(file);
+      const photoId = addPhoto(file);
+      onChange({ type: "photo", text: "", photoId });
     } catch (caught) {
       const code = caught instanceof ImageProcessingError ? caught.code : "readError";
       setError(t(code));
@@ -46,17 +52,16 @@ export function CustomizationEditor({
     }
   }
 
-  return (
-    <section
-      aria-labelledby="customize-title"
-      className="space-y-5 border border-gold/30 bg-charcoal p-5"
-    >
-      <div>
-        <h2 id="customize-title" className="text-lg text-gold">
-          {t("title")}
-        </h2>
-        <p className="mt-1 text-sm text-cream/70">{t("hint")}</p>
-      </div>
+  const content = (
+    <div className="space-y-5">
+      {!embedded && (
+        <div>
+          <h2 id={`${idPrefix}-title`} className="text-lg text-gold">
+            {t("title")}
+          </h2>
+          <p className="mt-1 text-sm text-cream/70">{t("hint")}</p>
+        </div>
+      )}
 
       {showTabs && (
         <div
@@ -68,11 +73,11 @@ export function CustomizationEditor({
             <button
               key={item}
               type="button"
-              aria-pressed={mode === item}
+              aria-pressed={draft.type === item}
               onClick={() => switchMode(item)}
               className={cn(
                 "px-4 py-2 text-sm transition-colors duration-300",
-                mode === item
+                draft.type === item
                   ? "bg-gold/15 text-gold-light"
                   : "text-cream/70 hover:text-gold",
               )}
@@ -83,41 +88,48 @@ export function CustomizationEditor({
         </div>
       )}
 
-      {mode === "text" ? (
+      {draft.type === "text" ? (
         <div>
           <Input
+            id={`${idPrefix}-text`}
             label={t("textLabel")}
             placeholder={t("textPlaceholder")}
             maxLength={config.maxChars}
-            value={value.text ?? ""}
-            onChange={(event) =>
-              onChange(event.target.value ? { text: event.target.value } : {})
-            }
+            value={draft.text}
+            onChange={(event) => onChange({ type: "text", text: event.target.value })}
           />
           <p className="mt-2 text-end text-xs text-muted" aria-live="polite">
-            {t("counter", { count: (value.text ?? "").length, max: config.maxChars })}
+            {t("counter", { count: draft.text.length, max: config.maxChars })}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-gold-light">{t("photoLabel")}</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <input
               ref={fileInput}
-              id="customize-photo"
+              id={`${idPrefix}-photo`}
               type="file"
               accept="image/*"
               className="peer sr-only"
               onChange={(event) => onFile(event.target.files?.[0])}
             />
             <label
-              htmlFor="customize-photo"
-              className="inline-flex h-11 cursor-pointer items-center border border-gold px-6 text-gold transition-colors duration-300 peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-gold-light hover:bg-gold/10"
+              htmlFor={`${idPrefix}-photo`}
+              className={buttonStyles(
+                "outline",
+                "sm",
+                "cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-gold-light",
+              )}
             >
-              {value.photo ? t("replacePhoto") : t("choosePhoto")}
+              {photoUrl ? t("replacePhoto") : t("choosePhoto")}
             </label>
-            {value.photo && (
-              <Button variant="ghost" onClick={() => onChange({})}>
+            {photoUrl && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onChange({ type: "photo", text: "", photoId: undefined })}
+              >
                 {t("removePhoto")}
               </Button>
             )}
@@ -135,13 +147,24 @@ export function CustomizationEditor({
       <div>
         <p className="mb-3 text-sm text-gold-light">{t("preview")}</p>
         <LensPreview
-          text={value.text}
-          photo={value.photo}
+          text={draft.type === "text" ? draft.text : undefined}
+          photo={photoUrl}
           alt={t("previewAlt")}
           emptyLabel={t("previewEmpty")}
           className="mx-auto max-w-sm"
         />
       </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <section
+      aria-labelledby={`${idPrefix}-title`}
+      className="border border-gold/30 bg-charcoal p-5"
+    >
+      {content}
     </section>
   );
 }
