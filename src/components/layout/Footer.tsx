@@ -18,8 +18,8 @@ export function Footer() {
     },
     {
       title: t("Footer.support"),
-      // Placeholders until the content pages exist.
       links: [
+        { label: t("Footer.trackOrder"), href: "/track" },
         { label: t("Footer.contact"), href: "#" },
         { label: t("Footer.shipping"), href: "#" },
         { label: t("Footer.returns"), href: "#" },

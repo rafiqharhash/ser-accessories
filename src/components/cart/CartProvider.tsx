@@ -31,6 +31,7 @@ interface CartContextValue {
   addItems: (items: NewCartItem[]) => void;
   setQuantity: (id: string, quantity: number) => void;
   removeItem: (id: string) => void;
+  clearCart: () => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -90,6 +91,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     writeCart(getCartSnapshot().filter((line) => line.id !== id));
   }, []);
 
+  const clearCart = useCallback(() => {
+    writeCart([]);
+    setIsOpen(false);
+  }, []);
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -102,8 +108,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       addItems,
       setQuantity,
       removeItem,
+      clearCart,
     }),
-    [items, isOpen, addItem, addItems, setQuantity, removeItem],
+    [items, isOpen, addItem, addItems, setQuantity, removeItem, clearCart],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useCart } from "@/components/cart/CartProvider";
 import { QuantityStepper } from "@/components/product/QuantityStepper";
-import { Badge, Button, buttonStyles, Drawer, LensPreview } from "@/components/ui";
+import { Badge, buttonStyles, Drawer, LensPreview } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { isPhotoLost } from "@/lib/customization";
 import { formatPrice, localize } from "@/lib/format";
@@ -130,10 +130,13 @@ export function CartDrawer() {
               </span>
             </div>
             <p className="text-sm text-muted">{t("shippingNote")}</p>
-            {/* Checkout is built in Phase 4 */}
-            <Button size="lg" className="w-full">
+            <Link
+              href="/checkout"
+              onClick={closeCart}
+              className={buttonStyles("primary", "lg", "w-full")}
+            >
               {t("checkout")}
-            </Button>
+            </Link>
           </div>
         )
       }

@@ -1,14 +1,15 @@
 # Ser Accessories (سِـر)
 
 Luxury jewelry e-commerce (rings and customizable bracelets) in black & gold.
-**Phase 3: MongoDB (Mongoose) data layer, public API routes, and admin auth foundation.**
+**Phase 4: guest checkout, transactional orders, order tracking, and private S3 uploads.**
 
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS v4
 - next-intl — locales `ar` (default, RTL) and `en`, routes `/ar` and `/en`
-- MongoDB + Mongoose (models, cached server reads, and idempotent seed script)
-- Zod (request validation) + Jose + bcryptjs (JWT httpOnly session auth)
+- MongoDB + Mongoose (models, transactions, cached server reads, idempotent seed script)
+- AWS S3 (`@aws-sdk/client-s3`, presigned POST + HeadObject verification + presigned GET)
+- Zod (shared client/server schemas) + Jose + bcryptjs
 - ESLint + Prettier, absolute imports with `@/`
 
 ## Setup
@@ -19,7 +20,8 @@ npm install
 
 # 2. Configure environment
 cp .env.example .env.local
-# set MONGODB_URI, AUTH_SECRET, ADMIN_SEED_EMAIL, ADMIN_SEED_PASSWORD
+# set MONGODB_URI, AUTH_SECRET, ORDER_TOKEN_SECRET, ADMIN_SEED_EMAIL, ADMIN_SEED_PASSWORD,
+# AWS_REGION, S3_BUCKET (and AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY locally)
 
 # 3. Seed MongoDB (idempotent: 12 products, 27 Egypt governorates, settings, owner admin)
 npm run seed
@@ -29,16 +31,24 @@ npm run dev
 ```
 
 Open <http://localhost:3000> (redirects to `/ar`).
+Checkout: `/ar/checkout` or `/en/checkout`.
+Track order: `/ar/track` or `/en/track`.
 Admin login: `/ar/admin/login` or `/en/admin/login`.
 Design system: `/ar/design-system` or `/en/design-system`.
 
 Requires Node.js 20.9+. The production build downloads Google Fonts (network required), while MongoDB-backed storefront pages render dynamically at request time using tagged `unstable_cache` (`revalidate: 300`) so `npm run build` does not require a live database connection.
 
+## S3 Bucket Assumptions (Private Bucket)
+
+- Keep **Block All Public Access** enabled; no objects are public.
+- Browser uploads (`receipts/` max 5 MB, `custom/` max 10 MB) use `createPresignedPost`. Configure bucket **CORS** to allow `POST` from your site origin (`NEXT_PUBLIC_SITE_URL` / `http://localhost:3000`) with `AllowedHeaders: ["*"]` and `AllowedMethods: ["POST"]`.
+- Server IAM permissions required on `arn:aws:s3:::<S3_BUCKET>/*`: `s3:PutObject` (for presigned POST), `s3:GetObject` (HeadObject verification + admin presigned GET). In production, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` unset so the SDK uses the attached IAM role.
+
 ## Routes & APIs
 
-- Storefront: `/[locale]` · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/design-system`
+- Storefront: `/[locale]` · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/checkout` · `/[locale]/order/[orderNumber]` · `/[locale]/track` · `/[locale]/design-system`
 - Admin (protected by `src/proxy.ts`): `/[locale]/admin/login` · `/[locale]/admin`
-- Public APIs (Zod-validated): `GET /api/products` · `GET /api/products/[slug]` · `GET /api/shipping-zones` · `GET /api/settings/public`
+- Public APIs (Zod-validated): `GET /api/products` · `GET /api/products/[slug]` · `GET /api/shipping-zones` · `GET /api/settings/public` · `POST /api/uploads/presign` · `POST /api/coupons/validate` · `POST /api/orders` · `POST /api/orders/track`
 - Admin Auth APIs: `POST /api/admin/auth/login` · `POST /api/admin/auth/logout` · `GET /api/admin/me`
 
 ## Scripts
@@ -62,17 +72,25 @@ scripts/
 src/
   app/[locale]/
     layout.tsx            <html lang dir>, fonts, providers
-    (store)/              Header + Footer layout, home, shop, product, design-system
+    (store)/              Header + Footer layout, home, shop, product, checkout, order, track
     admin/                Protected admin placeholder & login page
   app/api/
     products/             Public product list & detail endpoints
     shipping-zones/       Active Egyptian governorate shipping fees
     settings/public/      Public store settings (WhatsApp, payment handles)
+    uploads/presign/      Private S3 presigned POST generator
+    coupons/validate/     Promo code validation endpoint
+    orders/               Order creation & public tracking endpoints
     admin/                Admin auth & session endpoints
-  components/             ui/, layout/, home/, shop/, product/, cart/, admin/
+  components/             ui/, layout/, home/, shop/, product/, cart/, checkout/, order/, admin/
   i18n/                   routing, request config, navigation helpers
   lib/
     db.ts                 Cached Mongoose connection
+    s3.ts                 Private S3 presign, HeadObject verification, presigned GET
+    upload-client.ts      Browser XHR uploader with progress & retries
+    rate-limit.ts         In-memory per-IP rate limiter
+    schemas/              Shared Zod schemas (checkout, uploads)
+    orders/               Order service, HMAC confirmation token, coupon evaluation
     data/                 Cached MongoDB queries (products, shipping-zones, settings)
     auth/                 JWT helpers, cookie session, login rate limiter
     api.ts                Consistent JSON response helpers
