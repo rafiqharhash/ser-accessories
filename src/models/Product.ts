@@ -13,6 +13,12 @@ export interface ProductVariantGroupDoc {
   values: ProductVariantValueDoc[];
 }
 
+export interface ProductImageMetaDoc {
+  url: string;
+  key?: string;
+  alt?: LocalizedText;
+}
+
 export interface ProductDoc {
   _id: Types.ObjectId;
   slug: string;
@@ -22,6 +28,7 @@ export interface ProductDoc {
   price: number;
   compareAtPrice?: number;
   images: string[];
+  imageMeta?: ProductImageMetaDoc[];
   variants: ProductVariantGroupDoc[];
   stock: number;
   isCustomizable: boolean;
@@ -33,6 +40,8 @@ export interface ProductDoc {
   active: boolean;
   featured: boolean;
   sortOrder: number;
+  version: number;
+  updatedBy?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -68,6 +77,23 @@ const variantGroupSchema = new Schema<ProductVariantGroupDoc>(
   { _id: false },
 );
 
+const imageMetaSchema = new Schema<ProductImageMetaDoc>(
+  {
+    url: { type: String, required: true, trim: true },
+    key: { type: String, trim: true },
+    alt: {
+      type: new Schema<LocalizedText>(
+        {
+          ar: { type: String, default: "", trim: true },
+          en: { type: String, default: "", trim: true },
+        },
+        { _id: false },
+      ),
+    },
+  },
+  { _id: false },
+);
+
 const productSchema = new Schema<ProductDoc>(
   {
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -77,6 +103,7 @@ const productSchema = new Schema<ProductDoc>(
     price: { type: Number, required: true, min: 0 },
     compareAtPrice: { type: Number, min: 0 },
     images: { type: [String], default: [] },
+    imageMeta: { type: [imageMetaSchema], default: undefined },
     variants: { type: [variantGroupSchema], default: [] },
     stock: { type: Number, required: true, min: 0, default: 0 },
     isCustomizable: { type: Boolean, default: false },
@@ -88,6 +115,8 @@ const productSchema = new Schema<ProductDoc>(
     active: { type: Boolean, default: true },
     featured: { type: Boolean, default: false },
     sortOrder: { type: Number, default: 0 },
+    version: { type: Number, default: 1, min: 1 },
+    updatedBy: { type: String, trim: true },
   },
   { timestamps: true },
 );

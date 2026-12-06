@@ -9,6 +9,7 @@ export interface AuthenticatedAdmin {
   email: string;
   name: string;
   role: AdminRole;
+  mustChangePassword: boolean;
 }
 
 export async function verifyActiveAdmin(): Promise<AuthenticatedAdmin | null> {
@@ -17,17 +18,32 @@ export async function verifyActiveAdmin(): Promise<AuthenticatedAdmin | null> {
 
   await connectDB();
   const user = await AdminUserModel.findById(session.sub)
-    .select({ email: 1, name: 1, role: 1, active: 1 })
+    .select({
+      email: 1,
+      name: 1,
+      role: 1,
+      active: 1,
+      mustChangePassword: 1,
+      passwordChangedAt: 1,
+    })
     .lean<AdminUserDoc | null>()
     .exec();
 
   if (!user || !user.active) return null;
+
+  // Treat seeded pre-5B owners (no passwordChangedAt) as needing a password change too.
+  const mustChangePassword =
+    user.mustChangePassword === true ||
+    (user.role === "owner" &&
+      user.mustChangePassword === undefined &&
+      !user.passwordChangedAt);
 
   return {
     id: user._id.toString(),
     email: user.email,
     name: user.name,
     role: user.role,
+    mustChangePassword,
   };
 }
 
@@ -60,10 +76,16 @@ export async function requireAdminApi(options?: {
   return { ok: true, admin };
 }
 
-export async function requireAdminPage(locale: string): Promise<AuthenticatedAdmin> {
+export async function requireAdminPage(
+  locale: string,
+  options?: { roles?: AdminRole[] },
+): Promise<AuthenticatedAdmin> {
   const admin = await verifyActiveAdmin();
   if (!admin) {
     redirect(`/${locale}/admin/login`);
+  }
+  if (options?.roles && !options.roles.includes(admin.role)) {
+    redirect(`/${locale}/admin`);
   }
   return admin;
 }

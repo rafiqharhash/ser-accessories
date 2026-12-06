@@ -6,6 +6,8 @@ export interface ShippingZoneDoc {
   governorate: LocalizedText;
   fee: number;
   active: boolean;
+  version: number;
+  updatedBy?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +25,8 @@ const shippingZoneSchema = new Schema<ShippingZoneDoc>(
     governorate: { type: localizedTextSchema, required: true },
     fee: { type: Number, required: true, min: 0 },
     active: { type: Boolean, default: true },
+    version: { type: Number, default: 1, min: 1 },
+    updatedBy: { type: String, trim: true },
   },
   { timestamps: true },
 );

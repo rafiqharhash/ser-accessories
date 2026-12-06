@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { connectDB } from "@/lib/db";
 import { CACHE_TAGS } from "@/lib/data/cache-tags";
+import { toPublicMediaUrl } from "@/lib/schemas/upload";
 import { ProductModel, type ProductDoc } from "@/models/Product";
 import type {
   ColorKey,
@@ -58,6 +59,11 @@ function toProduct(doc: ProductDoc): Product {
     }),
   }));
 
+  const images =
+    doc.imageMeta && doc.imageMeta.length > 0
+      ? doc.imageMeta.map((img) => toPublicMediaUrl(img.key || img.url))
+      : (doc.images ?? []).map(toPublicMediaUrl);
+
   return {
     id: doc._id.toString(),
     slug: doc.slug,
@@ -66,7 +72,16 @@ function toProduct(doc: ProductDoc): Product {
     description: { ar: doc.description.ar, en: doc.description.en },
     price: doc.price,
     ...(doc.compareAtPrice !== undefined ? { compareAtPrice: doc.compareAtPrice } : {}),
-    images: [...(doc.images ?? [])],
+    images,
+    ...(doc.imageMeta && doc.imageMeta.length > 0
+      ? {
+          imageMeta: doc.imageMeta.map((img) => ({
+            url: toPublicMediaUrl(img.key || img.url),
+            ...(img.key ? { key: img.key } : {}),
+            ...(img.alt ? { alt: { ar: img.alt.ar, en: img.alt.en } } : {}),
+          })),
+        }
+      : {}),
     variants: { sizes, materials, colors },
     variantGroups,
     stock: doc.stock,

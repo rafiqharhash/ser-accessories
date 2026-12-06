@@ -31,6 +31,12 @@ export interface ProductVariants {
   colors: ColorKey[];
 }
 
+export interface ProductImageMeta {
+  url: string;
+  key?: string;
+  alt?: LocalizedText;
+}
+
 export interface ProductCustomization {
   allowText: boolean;
   allowPhoto: boolean;
@@ -48,6 +54,7 @@ export interface Product {
   compareAtPrice?: number;
   /** Public image paths; the first is the primary image. */
   images: string[];
+  imageMeta?: ProductImageMeta[];
   variants: ProductVariants;
   variantGroups?: ProductVariantGroup[];
   stock: number;

@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { connectDB } from "@/lib/db";
 import { CACHE_TAGS } from "@/lib/data/cache-tags";
 import { SettingsModel, type SettingsDoc } from "@/models/Settings";
+import type { LocalizedText } from "@/types/product";
 
 export interface PublicSettingsDTO {
   instapayHandle: string;
@@ -9,6 +10,8 @@ export interface PublicSettingsDTO {
   whatsappNumber: string;
   contactEmail: string;
   freeShippingThreshold?: number;
+  storeName?: LocalizedText;
+  announcementBar?: LocalizedText;
 }
 
 const getPublicSettingsCached = unstable_cache(
@@ -27,6 +30,22 @@ const getPublicSettingsCached = unstable_cache(
       contactEmail: doc.contactEmail,
       ...(doc.freeShippingThreshold !== undefined
         ? { freeShippingThreshold: doc.freeShippingThreshold }
+        : {}),
+      ...(doc.storeName?.ar || doc.storeName?.en
+        ? {
+            storeName: {
+              ar: doc.storeName.ar ?? "",
+              en: doc.storeName.en ?? "",
+            },
+          }
+        : {}),
+      ...(doc.announcementBar?.ar || doc.announcementBar?.en
+        ? {
+            announcementBar: {
+              ar: doc.announcementBar.ar ?? "",
+              en: doc.announcementBar.en ?? "",
+            },
+          }
         : {}),
     };
   },

@@ -186,6 +186,7 @@ async function seed(): Promise<void> {
         name: "Ser Owner",
         role: "owner",
         active: true,
+        mustChangePassword: true,
       },
     },
     { upsert: true },

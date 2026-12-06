@@ -1,4 +1,9 @@
-import { GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
@@ -150,4 +155,64 @@ export async function getPresignedDownloadUrl(
       expiresIn: expiresInSeconds,
     },
   );
+}
+
+/**
+ * Streams an allowlisted public media object (`products/` or `banners/`) from S3.
+ */
+export async function getS3ObjectStream(key: string): Promise<{
+  body: ReadableStream<Uint8Array>;
+  contentType: string;
+  contentLength?: number;
+} | null> {
+  const { bucket } = getS3Config();
+  const client = getS3Client();
+
+  try {
+    const response = await client.send(
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+    );
+    if (!response.Body) return null;
+
+    return {
+      body: response.Body.transformToWebStream(),
+      contentType: response.ContentType || "application/octet-stream",
+      contentLength: response.ContentLength,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deletes order-scoped private objects (`receipts/` or `custom/`) in batches of 1000.
+ */
+export async function deleteS3Objects(keys: string[]): Promise<number> {
+  const safeKeys = Array.from(
+    new Set(
+      keys.filter((key) => key.startsWith("receipts/") || key.startsWith("custom/")),
+    ),
+  );
+  if (safeKeys.length === 0) return 0;
+
+  const { bucket } = getS3Config();
+  const client = getS3Client();
+  let deleted = 0;
+
+  for (let i = 0; i < safeKeys.length; i += 1000) {
+    const batch = safeKeys.slice(i, i + 1000);
+    const res = await client.send(
+      new DeleteObjectsCommand({
+        Bucket: bucket,
+        Delete: {
+          Objects: batch.map((Key) => ({ Key })),
+          Quiet: true,
+        },
+      }),
+    );
+    const errorCount = res.Errors?.length ?? 0;
+    deleted += batch.length - errorCount;
+  }
+
+  return deleted;
 }

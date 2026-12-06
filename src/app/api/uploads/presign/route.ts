@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { jsonError, jsonOk } from "@/lib/api";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { createUploadPresignedPost } from "@/lib/s3";
 import { presignRequestSchema } from "@/lib/schemas/upload";
@@ -35,6 +36,11 @@ export async function POST(request: NextRequest) {
       400,
       parsed.error.flatten().fieldErrors,
     );
+  }
+
+  if (parsed.data.purpose === "product-image" || parsed.data.purpose === "banner-image") {
+    const auth = await requireAdminApi();
+    if (!auth.ok) return auth.response;
   }
 
   try {

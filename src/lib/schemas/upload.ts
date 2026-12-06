@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type UploadPurpose = "receipt" | "custom-photo";
+export type UploadPurpose = "receipt" | "custom-photo" | "product-image" | "banner-image";
 
 export const UPLOAD_RULES = {
   receipt: {
@@ -11,6 +11,16 @@ export const UPLOAD_RULES = {
   "custom-photo": {
     prefix: "custom",
     maxSize: 10 * 1024 * 1024, // 10 MB
+    allowedTypes: ["image/jpeg", "image/png", "image/webp"] as const,
+  },
+  "product-image": {
+    prefix: "products",
+    maxSize: 8 * 1024 * 1024, // 8 MB
+    allowedTypes: ["image/jpeg", "image/png", "image/webp"] as const,
+  },
+  "banner-image": {
+    prefix: "banners",
+    maxSize: 8 * 1024 * 1024, // 8 MB
     allowedTypes: ["image/jpeg", "image/png", "image/webp"] as const,
   },
 } as const;
@@ -24,7 +34,7 @@ export const MIME_TO_EXT: Record<string, string> = {
 
 export const presignRequestSchema = z
   .object({
-    purpose: z.enum(["receipt", "custom-photo"]),
+    purpose: z.enum(["receipt", "custom-photo", "product-image", "banner-image"]),
     contentType: z.string().trim().min(1).max(100),
     size: z.number().int().positive(),
   })
@@ -52,7 +62,30 @@ const RECEIPT_KEY_REGEX =
   /^receipts\/\d{4}\/\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|pdf)$/i;
 const CUSTOM_KEY_REGEX =
   /^custom\/\d{4}\/\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
+const PRODUCT_KEY_REGEX =
+  /^products\/\d{4}\/\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
+const BANNER_KEY_REGEX =
+  /^banners\/\d{4}\/\d{2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
 
 export function isValidS3KeyForPurpose(key: string, purpose: UploadPurpose): boolean {
-  return purpose === "receipt" ? RECEIPT_KEY_REGEX.test(key) : CUSTOM_KEY_REGEX.test(key);
+  switch (purpose) {
+    case "receipt":
+      return RECEIPT_KEY_REGEX.test(key);
+    case "custom-photo":
+      return CUSTOM_KEY_REGEX.test(key);
+    case "product-image":
+      return PRODUCT_KEY_REGEX.test(key);
+    case "banner-image":
+      return BANNER_KEY_REGEX.test(key);
+  }
+}
+
+export function isPublicMediaKey(key: string): boolean {
+  return PRODUCT_KEY_REGEX.test(key) || BANNER_KEY_REGEX.test(key);
+}
+
+export function toPublicMediaUrl(keyOrPath: string): string {
+  if (keyOrPath.startsWith("/")) return keyOrPath;
+  if (isPublicMediaKey(keyOrPath)) return `/api/media/${keyOrPath}`;
+  return keyOrPath;
 }

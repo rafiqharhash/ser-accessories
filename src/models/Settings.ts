@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Model, type Types } from "mongoose";
+import type { LocalizedText } from "@/types/product";
 
 export interface SettingsDoc {
   _id: Types.ObjectId;
@@ -8,9 +9,21 @@ export interface SettingsDoc {
   whatsappNumber: string;
   contactEmail: string;
   freeShippingThreshold?: number;
+  storeName?: LocalizedText;
+  announcementBar?: LocalizedText;
+  version: number;
+  updatedBy?: string;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const optionalLocalizedTextSchema = new Schema<LocalizedText>(
+  {
+    ar: { type: String, default: "", trim: true },
+    en: { type: String, default: "", trim: true },
+  },
+  { _id: false },
+);
 
 const settingsSchema = new Schema<SettingsDoc>(
   {
@@ -25,6 +38,10 @@ const settingsSchema = new Schema<SettingsDoc>(
     whatsappNumber: { type: String, required: true, trim: true },
     contactEmail: { type: String, required: true, trim: true, lowercase: true },
     freeShippingThreshold: { type: Number, min: 0 },
+    storeName: { type: optionalLocalizedTextSchema },
+    announcementBar: { type: optionalLocalizedTextSchema },
+    version: { type: Number, default: 1, min: 1 },
+    updatedBy: { type: String, trim: true },
   },
   { timestamps: true },
 );

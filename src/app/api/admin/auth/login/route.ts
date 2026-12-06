@@ -81,12 +81,19 @@ export async function POST(request: NextRequest) {
     const token = await signAdminToken(session);
     await setAdminSessionCookie(token);
 
+    const mustChangePassword =
+      user.mustChangePassword === true ||
+      (user.role === "owner" &&
+        user.mustChangePassword === undefined &&
+        !user.passwordChangedAt);
+
     return jsonOk({
       user: {
         id: session.sub,
         email: session.email,
         name: session.name,
         role: session.role,
+        mustChangePassword,
       },
     });
   } catch (error) {
