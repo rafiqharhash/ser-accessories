@@ -1,0 +1,102 @@
+import mongoose, { Schema, type Model, type Types } from "mongoose";
+import type { LocalizedText, ProductCategory, ProductVariantType } from "@/types/product";
+
+export interface ProductVariantValueDoc {
+  key: string;
+  label: LocalizedText;
+  priceDelta?: number;
+  stock?: number;
+}
+
+export interface ProductVariantGroupDoc {
+  type: ProductVariantType;
+  values: ProductVariantValueDoc[];
+}
+
+export interface ProductDoc {
+  _id: Types.ObjectId;
+  slug: string;
+  category: ProductCategory;
+  name: LocalizedText;
+  description: LocalizedText;
+  price: number;
+  compareAtPrice?: number;
+  images: string[];
+  variants: ProductVariantGroupDoc[];
+  stock: number;
+  isCustomizable: boolean;
+  customization: {
+    allowText: boolean;
+    allowPhoto: boolean;
+    maxChars: number;
+  };
+  active: boolean;
+  featured: boolean;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const localizedTextSchema = new Schema<LocalizedText>(
+  {
+    ar: { type: String, required: true, trim: true },
+    en: { type: String, required: true, trim: true },
+  },
+  { _id: false },
+);
+
+const variantValueSchema = new Schema<ProductVariantValueDoc>(
+  {
+    key: { type: String, required: true, trim: true },
+    label: { type: localizedTextSchema, required: true },
+    priceDelta: { type: Number },
+    stock: { type: Number, min: 0 },
+  },
+  { _id: false },
+);
+
+const variantGroupSchema = new Schema<ProductVariantGroupDoc>(
+  {
+    // Nested `{ type: ... }` prevents Mongoose from treating `type` as a schema type key.
+    type: {
+      type: String,
+      enum: ["size", "material", "color"],
+      required: true,
+    },
+    values: { type: [variantValueSchema], default: [] },
+  },
+  { _id: false },
+);
+
+const productSchema = new Schema<ProductDoc>(
+  {
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    category: { type: String, enum: ["ring", "bracelet"], required: true },
+    name: { type: localizedTextSchema, required: true },
+    description: { type: localizedTextSchema, required: true },
+    price: { type: Number, required: true, min: 0 },
+    compareAtPrice: { type: Number, min: 0 },
+    images: { type: [String], default: [] },
+    variants: { type: [variantGroupSchema], default: [] },
+    stock: { type: Number, required: true, min: 0, default: 0 },
+    isCustomizable: { type: Boolean, default: false },
+    customization: {
+      allowText: { type: Boolean, default: false },
+      allowPhoto: { type: Boolean, default: false },
+      maxChars: { type: Number, min: 0, default: 0 },
+    },
+    active: { type: Boolean, default: true },
+    featured: { type: Boolean, default: false },
+    sortOrder: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+
+productSchema.index({ category: 1 });
+productSchema.index({ active: 1 });
+productSchema.index({ active: 1, category: 1, sortOrder: 1 });
+productSchema.index({ active: 1, featured: 1, sortOrder: 1 });
+
+export const ProductModel: Model<ProductDoc> =
+  (mongoose.models.Product as Model<ProductDoc> | undefined) ||
+  mongoose.model<ProductDoc>("Product", productSchema);

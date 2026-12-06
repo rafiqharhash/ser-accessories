@@ -1,3 +1,20 @@
-export {};
-
-// Mongoose models live here (Phase 2+). Connection helper: `@/lib/mongodb`.
+export { AdminUserModel, type AdminRole, type AdminUserDoc } from "./AdminUser";
+export { BannerModel, type BannerDoc } from "./Banner";
+export { CouponModel, type CouponDoc, type CouponType } from "./Coupon";
+export {
+  OrderModel,
+  type OrderDoc,
+  type OrderItemCustomizationDoc,
+  type OrderItemDoc,
+  type OrderStatus,
+  type OrderStatusHistoryDoc,
+  type PaymentMethod,
+} from "./Order";
+export {
+  ProductModel,
+  type ProductDoc,
+  type ProductVariantGroupDoc,
+  type ProductVariantValueDoc,
+} from "./Product";
+export { SettingsModel, type SettingsDoc } from "./Settings";
+export { ShippingZoneModel, type ShippingZoneDoc } from "./ShippingZone";
