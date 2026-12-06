@@ -1,7 +1,7 @@
 # Ser Accessories (سِـر)
 
 Luxury jewelry e-commerce (rings and customizable bracelets) in black & gold.
-**Phase 4: guest checkout, transactional orders, order tracking, and private S3 uploads.**
+**Phase 5A: admin dashboard for orders & payment review (plus storefront, checkout, and private S3 uploads).**
 
 ## Stack
 
@@ -47,9 +47,15 @@ Requires Node.js 20.9+. The production build downloads Google Fonts (network req
 ## Routes & APIs
 
 - Storefront: `/[locale]` · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/checkout` · `/[locale]/order/[orderNumber]` · `/[locale]/track` · `/[locale]/design-system`
-- Admin (protected by `src/proxy.ts`): `/[locale]/admin/login` · `/[locale]/admin`
+- Admin (protected by `src/proxy.ts` + server-side `requireAdminApi`/`requireAdminPage`): `/[locale]/admin/login` · `/[locale]/admin` · `/[locale]/admin/orders` · `/[locale]/admin/orders/[id]`
 - Public APIs (Zod-validated): `GET /api/products` · `GET /api/products/[slug]` · `GET /api/shipping-zones` · `GET /api/settings/public` · `POST /api/uploads/presign` · `POST /api/coupons/validate` · `POST /api/orders` · `POST /api/orders/track`
-- Admin Auth APIs: `POST /api/admin/auth/login` · `POST /api/admin/auth/logout` · `GET /api/admin/me`
+- Admin APIs: `POST /api/admin/auth/login` · `POST /api/admin/auth/logout` · `GET /api/admin/me` · `GET /api/admin/stats/summary` · `GET /api/admin/orders` · `GET /api/admin/orders/export` · `GET /api/admin/orders/[id]` · `PATCH /api/admin/orders/[id]/status` · `POST /api/admin/orders/[id]/notes`
+
+## Phase 5A (Orders & Payment Review Admin)
+
+- **Dashboard & Polling:** KPIs (awaiting review, today's orders, monthly confirmed revenue, to ship, low stock `<= 3`), oldest-first review queue, and 45-second sidebar badge polling.
+- **Orders List & CSV Export:** Multi-status, payment method, governorate, and date filters, Arabic-Indic digit search, server-side pagination/sorting, and UTF-8 BOM CSV export.
+- **Order Detail & Security:** On-demand 5-minute presigned S3 GET links (`Cache-Control: no-store`) for payment receipts (zoom/rotate/PDF) and custom bracelet photos, strict status workflow with owner-only post-confirmation cancellation (`cancelOrderAndRestoreStock`), optimistic concurrency (`version`), internal team notes, audit history, shipping tracking fields, and print packing sheets.
 
 ## Scripts
 

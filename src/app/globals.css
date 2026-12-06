@@ -134,3 +134,16 @@ html[lang="ar"] {
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0a0a0a !important;
+    min-height: auto !important;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}

@@ -62,6 +62,25 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
             </div>
           </div>
 
+          {(order.tracking?.courier || order.tracking?.trackingNumber) && (
+            <div className="grid gap-4 border border-gold/25 bg-ink/50 p-4 text-sm sm:grid-cols-2">
+              {order.tracking.courier && (
+                <div>
+                  <p className="text-xs text-muted">{t("courier")}</p>
+                  <p className="mt-1 text-gold-light">{order.tracking.courier}</p>
+                </div>
+              )}
+              {order.tracking.trackingNumber && (
+                <div>
+                  <p className="text-xs text-muted">{t("trackingNumber")}</p>
+                  <p dir="ltr" className="mt-1 text-start font-heading text-gold-light">
+                    {order.tracking.trackingNumber}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="gold-line opacity-40" />
 
           <div>
