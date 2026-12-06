@@ -63,6 +63,10 @@ export interface PublicOrderDTO {
   discount: number;
   total: number;
   couponCode?: string;
+  tracking?: {
+    courier?: string;
+    trackingNumber?: string;
+  };
 }
 
 export function serializePublicOrder(doc: OrderDoc): PublicOrderDTO {
@@ -112,6 +116,16 @@ export function serializePublicOrder(doc: OrderDoc): PublicOrderDTO {
     discount: doc.discount,
     total: doc.total,
     ...(doc.couponCode ? { couponCode: doc.couponCode } : {}),
+    ...(doc.tracking?.courier || doc.tracking?.trackingNumber
+      ? {
+          tracking: {
+            ...(doc.tracking.courier ? { courier: doc.tracking.courier } : {}),
+            ...(doc.tracking.trackingNumber
+              ? { trackingNumber: doc.tracking.trackingNumber }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -548,8 +562,11 @@ export async function createOrder(input: CreateOrderInput): Promise<{
  */
 export async function cancelOrderAndRestoreStock(params: {
   orderId: string;
+  expectedVersion?: number;
+  fromStatus?: OrderStatus;
   note?: string;
   changedBy?: string;
+  changedByName?: string;
 }): Promise<PublicOrderDTO> {
   const db = await connectDB();
   let finalDoc: OrderDoc | null = null;
@@ -557,19 +574,31 @@ export async function cancelOrderAndRestoreStock(params: {
   const session = await db.startSession();
   try {
     await session.withTransaction(async () => {
+      const filter: Record<string, unknown> = {
+        _id: params.orderId,
+        status: params.fromStatus ? params.fromStatus : { $ne: "cancelled" },
+        stockRestored: { $ne: true },
+      };
+
+      if (params.expectedVersion !== undefined) {
+        filter.$or = [
+          { version: params.expectedVersion },
+          ...(params.expectedVersion === 1 ? [{ version: { $exists: false } }] : []),
+        ];
+      }
+
       const updated = await OrderModel.findOneAndUpdate(
-        {
-          _id: params.orderId,
-          status: { $ne: "cancelled" },
-          stockRestored: { $ne: true },
-        },
+        filter,
         {
           $set: { status: "cancelled", stockRestored: true },
+          $inc: { version: 1 },
           $push: {
             statusHistory: {
+              ...(params.fromStatus ? { fromStatus: params.fromStatus } : {}),
               status: "cancelled",
               ...(params.note ? { note: params.note } : {}),
               ...(params.changedBy ? { changedBy: params.changedBy } : {}),
+              ...(params.changedByName ? { changedByName: params.changedByName } : {}),
               changedAt: new Date(),
             },
           },
@@ -587,8 +616,15 @@ export async function cancelOrderAndRestoreStock(params: {
         if (!existing) {
           throw new OrderError("ORDER_NOT_FOUND", 404);
         }
-        finalDoc = existing;
-        return;
+        if (existing.status === "cancelled" && params.expectedVersion === undefined) {
+          finalDoc = existing;
+          return;
+        }
+        if (existing.status === "cancelled" && existing.stockRestored) {
+          finalDoc = existing;
+          return;
+        }
+        throw new OrderError("VERSION_CONFLICT", 409);
       }
 
       const productRestore = new Map<string, number>();

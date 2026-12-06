@@ -128,11 +128,26 @@ export async function verifyS3Object(
 export async function getPresignedDownloadUrl(
   key: string,
   expiresInSeconds = 300,
+  options?: { downloadFilename?: string },
 ): Promise<string> {
   const { bucket } = getS3Config();
   const client = getS3Client();
 
-  return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key }), {
-    expiresIn: expiresInSeconds,
-  });
+  const safeName = options?.downloadFilename
+    ?.replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 120);
+
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      ...(safeName
+        ? { ResponseContentDisposition: `attachment; filename="${safeName}"` }
+        : {}),
+    }),
+    {
+      expiresIn: expiresInSeconds,
+    },
+  );
 }

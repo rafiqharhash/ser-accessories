@@ -33,10 +33,26 @@ export interface OrderItemDoc {
 }
 
 export interface OrderStatusHistoryDoc {
+  fromStatus?: OrderStatus;
   status: OrderStatus;
   note?: string;
   changedBy?: string;
+  changedByName?: string;
   changedAt: Date;
+}
+
+export interface OrderInternalNoteDoc {
+  _id?: Types.ObjectId;
+  text: string;
+  authorId: string;
+  authorName: string;
+  createdAt: Date;
+}
+
+export interface OrderTrackingDoc {
+  courier?: string;
+  trackingNumber?: string;
+  shippedAt?: Date;
 }
 
 export interface OrderDoc {
@@ -62,6 +78,9 @@ export interface OrderDoc {
   stockRestored: boolean;
   status: OrderStatus;
   statusHistory: OrderStatusHistoryDoc[];
+  internalNotes: OrderInternalNoteDoc[];
+  tracking?: OrderTrackingDoc;
+  version: number;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -104,6 +123,18 @@ const orderItemSchema = new Schema<OrderItemDoc>(
 
 const statusHistorySchema = new Schema<OrderStatusHistoryDoc>(
   {
+    fromStatus: {
+      type: String,
+      enum: [
+        "pending_payment",
+        "payment_review",
+        "confirmed",
+        "preparing",
+        "shipped",
+        "delivered",
+        "cancelled",
+      ],
+    },
     status: {
       type: String,
       enum: [
@@ -119,7 +150,27 @@ const statusHistorySchema = new Schema<OrderStatusHistoryDoc>(
     },
     note: { type: String, trim: true },
     changedBy: { type: String, trim: true },
+    changedByName: { type: String, trim: true },
     changedAt: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
+
+const internalNoteSchema = new Schema<OrderInternalNoteDoc>(
+  {
+    text: { type: String, required: true, trim: true },
+    authorId: { type: String, required: true, trim: true },
+    authorName: { type: String, required: true, trim: true },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: true },
+);
+
+const trackingSchema = new Schema<OrderTrackingDoc>(
+  {
+    courier: { type: String, trim: true },
+    trackingNumber: { type: String, trim: true },
+    shippedAt: { type: Date },
   },
   { _id: false },
 );
@@ -163,12 +214,17 @@ const orderSchema = new Schema<OrderDoc>(
       default: "pending_payment",
     },
     statusHistory: { type: [statusHistorySchema], default: [] },
+    internalNotes: { type: [internalNoteSchema], default: [] },
+    tracking: { type: trackingSchema },
+    version: { type: Number, default: 1, min: 1 },
     notes: { type: String, trim: true },
   },
   { timestamps: true },
 );
 
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ status: 1, createdAt: 1 });
+orderSchema.index({ createdAt: -1 });
 orderSchema.index({ "customer.phone": 1 });
 orderSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
 

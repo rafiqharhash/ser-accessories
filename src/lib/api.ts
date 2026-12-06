@@ -8,8 +8,12 @@ export interface ApiErrorBody {
   };
 }
 
-export function jsonOk<T>(data: T, status = 200): NextResponse<{ data: T }> {
-  return NextResponse.json({ data }, { status });
+export function jsonOk<T>(
+  data: T,
+  status = 200,
+  headers?: HeadersInit,
+): NextResponse<{ data: T }> {
+  return NextResponse.json({ data }, { status, headers });
 }
 
 export function jsonError(
