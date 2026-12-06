@@ -1,26 +1,117 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  /* Brand palette */
+  --color-ink: #0a0a0a;
+  --color-charcoal: #161616;
+  --color-gold: #c9a24b;
+  --color-gold-light: #e5c77a;
+  --color-gold-dark: #9a7b2f;
+  --color-cream: #f5efe0;
+  --color-muted: #8c8c8c;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Explicit per-font utilities (used by the design-system showcase) */
+  --font-cinzel: var(--nf-cinzel), serif;
+  --font-cormorant: var(--nf-cormorant), serif;
+  --font-reem-kufi: var(--nf-reem-kufi), sans-serif;
+  --font-noto-naskh: var(--nf-noto-naskh), serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Motion */
+  --animate-fade-in: fade-in 0.7s ease-out both;
+  --animate-fade-up: fade-up 0.8s ease-out both;
+  --animate-scale-in: scale-in 0.25s ease-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Locale-aware fonts: `font-heading` / `font-body` follow <html lang>. */
+@theme inline {
+  --font-heading: var(--heading-font);
+  --font-body: var(--body-font);
+}
+
+html[lang="en"] {
+  --heading-font: var(--nf-cinzel), serif;
+  --body-font: var(--nf-cormorant), serif;
+}
+
+html[lang="ar"] {
+  --heading-font: var(--nf-reem-kufi), sans-serif;
+  --body-font: var(--nf-noto-naskh), serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ink);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply min-h-dvh bg-ink font-body text-lg text-cream antialiased;
+  }
+
+  html[lang="ar"] body {
+    @apply leading-loose;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading text-cream;
+  }
+
+  ::selection {
+    background-color: var(--color-gold);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-gold-light);
+    outline-offset: 3px;
+  }
+}
+
+/* Thin gold divider with a soft fade at both ends */
+@utility gold-line {
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--color-gold), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

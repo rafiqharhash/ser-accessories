@@ -1,0 +1,123 @@
+{
+  "Meta": {
+    "title": "Ser Accessories — Luxury Jewelry",
+    "description": "Luxury rings and customizable bracelets, crafted in black and gold."
+  },
+  "Brand": {
+    "name": "Ser Accessories",
+    "logoAlt": "Ser Accessories logo",
+    "tagline": "Jewelry that keeps your secret"
+  },
+  "Nav": {
+    "home": "Home",
+    "rings": "Rings",
+    "bracelets": "Bracelets",
+    "custom": "Customize",
+    "menu": "Open menu",
+    "closeMenu": "Close menu",
+    "primary": "Main navigation",
+    "footer": "Footer navigation"
+  },
+  "Header": {
+    "cart": "Shopping cart",
+    "language": "Language"
+  },
+  "Language": {
+    "ar": "العربية",
+    "en": "English",
+    "switchTo": "Switch language to {language}"
+  },
+  "Footer": {
+    "about": "About",
+    "aboutText": "Ser Accessories crafts rings and customizable bracelets with quiet, timeless elegance.",
+    "shop": "Shop",
+    "support": "Support",
+    "contact": "Contact",
+    "shipping": "Shipping",
+    "returns": "Returns",
+    "faq": "FAQ",
+    "rights": "© {year} Ser Accessories. All rights reserved."
+  },
+  "Home": {
+    "eyebrow": "Phase 1",
+    "title": "Quiet luxury, in gold",
+    "subtitle": "The storefront is coming soon. The foundation and design system are ready.",
+    "cta": "View design system"
+  },
+  "Admin": {
+    "title": "Admin",
+    "placeholder": "The admin area is a placeholder and will be built in a later phase."
+  },
+  "DesignSystem": {
+    "title": "Design System",
+    "intro": "The building blocks of Ser Accessories: colors, typography and components.",
+    "colors": "Colors",
+    "typography": "Typography",
+    "buttons": "Buttons",
+    "forms": "Form fields",
+    "cards": "Cards",
+    "badges": "Badges",
+    "modal": "Modal",
+    "toast": "Toast",
+    "motion": "Motion and details",
+    "motionText": "Soft fade-ins, thin gold lines and smooth hover transitions.",
+    "colorNames": {
+      "ink": "Ink",
+      "charcoal": "Charcoal",
+      "gold": "Gold",
+      "goldLight": "Gold Light",
+      "goldDark": "Gold Dark",
+      "cream": "Cream",
+      "muted": "Muted"
+    },
+    "type": {
+      "headingEn": "English heading — Cinzel",
+      "bodyEn": "English body — Cormorant Garamond",
+      "headingAr": "Arabic heading — Reem Kufi",
+      "bodyAr": "Arabic body — Noto Naskh Arabic",
+      "sampleHeadingEn": "Timeless Elegance",
+      "sampleBodyEn": "Each piece is crafted with care, designed to be worn and treasured for years to come.",
+      "sampleHeadingAr": "أناقة خالدة",
+      "sampleBodyAr": "كل قطعة مصنوعة بعناية، لتُرتدى وتُحفظ لسنوات طويلة."
+    },
+    "buttonPrimary": "Primary",
+    "buttonOutline": "Outline",
+    "buttonGhost": "Ghost",
+    "buttonDisabled": "Disabled",
+    "buttonSmall": "Small",
+    "buttonLarge": "Large",
+    "inputLabel": "Full name",
+    "inputPlaceholder": "Enter your name",
+    "inputError": "This field is required",
+    "textareaLabel": "Message",
+    "textareaPlaceholder": "Write your message here",
+    "selectLabel": "Ring size",
+    "selectPlaceholder": "Choose a size",
+    "cardTitle": "Signature Ring",
+    "cardText": "A hand-finished band in warm gold tones.",
+    "cardAction": "Discover",
+    "badgeNew": "New",
+    "badgeGold": "Bestseller",
+    "badgeOutline": "Limited",
+    "badgeSuccess": "In stock",
+    "badgeDanger": "Sold out",
+    "modalOpen": "Open modal",
+    "modalTitle": "Confirm your choice",
+    "modalBody": "This is a sample modal dialog with a thin gold border.",
+    "modalConfirm": "Confirm",
+    "modalCancel": "Cancel",
+    "toastShow": "Show toast",
+    "toastSuccess": "Saved successfully",
+    "toastError": "Something went wrong",
+    "toastInfo": "Added to your wishlist"
+  },
+  "Common": {
+    "close": "Close",
+    "dismiss": "Dismiss notification"
+  },
+  "Sizes": {
+    "s": "Small (6)",
+    "m": "Medium (7)",
+    "l": "Large (8)"
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "Meta": {
+    "title": "سِـر للإكسسوارات — مجوهرات فاخرة",
+    "description": "خواتم وأساور فاخرة قابلة للتخصيص، بتصميم أسود وذهبي."
+  },
+  "Brand": {
+    "name": "سِـر للإكسسوارات",
+    "logoAlt": "شعار سِـر للإكسسوارات",
+    "tagline": "مجوهرات تحفظ سرّك"
+  },
+  "Nav": {
+    "home": "الرئيسية",
+    "rings": "الخواتم",
+    "bracelets": "الأساور",
+    "custom": "صمّم بنفسك",
+    "menu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "primary": "التنقل الرئيسي",
+    "footer": "التنقل في التذييل"
+  },
+  "Header": {
+    "cart": "سلة التسوق",
+    "language": "اللغة"
+  },
+  "Language": {
+    "ar": "العربية",
+    "en": "English",
+    "switchTo": "تغيير اللغة إلى {language}"
+  },
+  "Footer": {
+    "about": "من نحن",
+    "aboutText": "تصنع سِـر الخواتم والأساور القابلة للتخصيص بأناقة هادئة وخالدة.",
+    "shop": "تسوّق",
+    "support": "الدعم",
+    "contact": "تواصل معنا",
+    "shipping": "الشحن",
+    "returns": "الاسترجاع",
+    "faq": "الأسئلة الشائعة",
+    "rights": "© {year} سِـر للإكسسوارات. جميع الحقوق محفوظة."
+  },
+  "Home": {
+    "eyebrow": "المرحلة الأولى",
+    "title": "فخامة هادئة بلمسة ذهبية",
+    "subtitle": "المتجر قادم قريباً. الأساس ونظام التصميم جاهزان.",
+    "cta": "عرض نظام التصميم"
+  },
+  "Admin": {
+    "title": "لوحة الإدارة",
+    "placeholder": "لوحة الإدارة مجرد عنصر نائب وسيتم بناؤها في مرحلة لاحقة."
+  },
+  "DesignSystem": {
+    "title": "نظام التصميم",
+    "intro": "العناصر الأساسية لسِـر للإكسسوارات: الألوان والخطوط والمكوّنات.",
+    "colors": "الألوان",
+    "typography": "الخطوط",
+    "buttons": "الأزرار",
+    "forms": "حقول الإدخال",
+    "cards": "البطاقات",
+    "badges": "الشارات",
+    "modal": "النافذة المنبثقة",
+    "toast": "التنبيهات",
+    "motion": "الحركة والتفاصيل",
+    "motionText": "ظهور ناعم، وخطوط ذهبية رفيعة، وانتقالات سلسة عند التمرير.",
+    "colorNames": {
+      "ink": "حبر",
+      "charcoal": "فحمي",
+      "gold": "ذهبي",
+      "goldLight": "ذهبي فاتح",
+      "goldDark": "ذهبي غامق",
+      "cream": "كريمي",
+      "muted": "رمادي هادئ"
+    },
+    "type": {
+      "headingEn": "العناوين الإنجليزية — Cinzel",
+      "bodyEn": "النص الإنجليزي — Cormorant Garamond",
+      "headingAr": "العناوين العربية — Reem Kufi",
+      "bodyAr": "النص العربي — Noto Naskh Arabic",
+      "sampleHeadingEn": "Timeless Elegance",
+      "sampleBodyEn": "Each piece is crafted with care, designed to be worn and treasured for years to come.",
+      "sampleHeadingAr": "أناقة خالدة",
+      "sampleBodyAr": "كل قطعة مصنوعة بعناية، لتُرتدى وتُحفظ لسنوات طويلة."
+    },
+    "buttonPrimary": "أساسي",
+    "buttonOutline": "محدّد",
+    "buttonGhost": "شفاف",
+    "buttonDisabled": "معطّل",
+    "buttonSmall": "صغير",
+    "buttonLarge": "كبير",
+    "inputLabel": "الاسم الكامل",
+    "inputPlaceholder": "أدخل اسمك",
+    "inputError": "هذا الحقل مطلوب",
+    "textareaLabel": "الرسالة",
+    "textareaPlaceholder": "اكتب رسالتك هنا",
+    "selectLabel": "مقاس الخاتم",
+    "selectPlaceholder": "اختر المقاس",
+    "cardTitle": "الخاتم الملكي",
+    "cardText": "خاتم مصقول يدوياً بدرجات الذهب الدافئة.",
+    "cardAction": "اكتشف",
+    "badgeNew": "جديد",
+    "badgeGold": "الأكثر مبيعاً",
+    "badgeOutline": "إصدار محدود",
+    "badgeSuccess": "متوفر",
+    "badgeDanger": "نفد",
+    "modalOpen": "فتح النافذة",
+    "modalTitle": "أكّد اختيارك",
+    "modalBody": "هذه نافذة منبثقة تجريبية بإطار ذهبي رفيع.",
+    "modalConfirm": "تأكيد",
+    "modalCancel": "إلغاء",
+    "toastShow": "إظهار تنبيه",
+    "toastSuccess": "تم الحفظ بنجاح",
+    "toastError": "حدث خطأ ما",
+    "toastInfo": "تمت الإضافة إلى المفضلة"
+  },
+  "Common": {
+    "close": "إغلاق",
+    "dismiss": "إغلاق التنبيه"
+  },
+  "Sizes": {
+    "s": "صغير (6)",
+    "m": "متوسط (7)",
+    "l": "كبير (8)"
+  }
+}
