@@ -48,6 +48,7 @@ export interface OrderDoc {
     email?: string;
     address: string;
     governorate: string;
+    governorateLabel?: LocalizedText;
   };
   items: OrderItemDoc[];
   subtotal: number;
@@ -56,6 +57,9 @@ export interface OrderDoc {
   total: number;
   paymentMethod: PaymentMethod;
   receiptKey?: string;
+  couponCode?: string;
+  idempotencyKey?: string;
+  stockRestored: boolean;
   status: OrderStatus;
   statusHistory: OrderStatusHistoryDoc[];
   notes?: string;
@@ -129,6 +133,7 @@ const orderSchema = new Schema<OrderDoc>(
       email: { type: String, trim: true, lowercase: true },
       address: { type: String, required: true, trim: true },
       governorate: { type: String, required: true, trim: true },
+      governorateLabel: { type: localizedTextSchema },
     },
     items: { type: [orderItemSchema], required: true },
     subtotal: { type: Number, required: true, min: 0 },
@@ -141,6 +146,9 @@ const orderSchema = new Schema<OrderDoc>(
       required: true,
     },
     receiptKey: { type: String, trim: true },
+    couponCode: { type: String, trim: true, uppercase: true },
+    idempotencyKey: { type: String, trim: true },
+    stockRestored: { type: Boolean, default: false },
     status: {
       type: String,
       enum: [
@@ -162,6 +170,7 @@ const orderSchema = new Schema<OrderDoc>(
 
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ "customer.phone": 1 });
+orderSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
 
 export const OrderModel: Model<OrderDoc> =
   (mongoose.models.Order as Model<OrderDoc> | undefined) ||

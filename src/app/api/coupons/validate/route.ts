@@ -1,0 +1,58 @@
+import type { NextRequest } from "next/server";
+import { jsonError, jsonOk } from "@/lib/api";
+import { connectDB } from "@/lib/db";
+import { evaluateCoupon } from "@/lib/orders/coupon";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { couponValidateSchema } from "@/lib/schemas/checkout";
+
+const COUPON_LIMIT = 20;
+const COUPON_WINDOW_MS = 10 * 60 * 1000;
+
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit("coupon-validate", ip, COUPON_LIMIT, COUPON_WINDOW_MS);
+  if (!limit.allowed) {
+    return jsonError(
+      "RATE_LIMITED",
+      "Too many coupon checks. Please wait a moment.",
+      429,
+      undefined,
+      { "Retry-After": String(limit.retryAfterSeconds) },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("INVALID_JSON", "Invalid request body", 400);
+  }
+
+  const parsed = couponValidateSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonError(
+      "VALIDATION_ERROR",
+      "Invalid coupon payload",
+      400,
+      parsed.error.flatten().fieldErrors,
+    );
+  }
+
+  try {
+    await connectDB();
+    const result = await evaluateCoupon(parsed.data.code, parsed.data.subtotal);
+    if (!result.ok) {
+      return jsonError(result.code, "Coupon is not valid", 400, result.details);
+    }
+
+    return jsonOk({
+      code: result.coupon.code,
+      type: result.coupon.type,
+      value: result.coupon.value,
+      discount: result.discount,
+    });
+  } catch (error) {
+    console.error("POST /api/coupons/validate failed:", error);
+    return jsonError("INTERNAL_ERROR", "Internal server error", 500);
+  }
+}
