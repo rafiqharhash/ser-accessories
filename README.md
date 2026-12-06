@@ -28,6 +28,12 @@ Open <http://localhost:3000> (redirects to `/ar`). Design system: `/ar/design-sy
 
 Requires Node.js 20.9+. The build downloads Google Fonts, so it needs network access.
 
+## Routes (Phase 2, mock data)
+
+`/[locale]` home · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/design-system` · `/[locale]/admin` (placeholder).
+
+Products come from `src/lib/mock/products.ts` through the async data layer in `src/lib/products.ts`; the `Product` type is in `src/types/product.ts`. Placeholder SVG images are generated with `node scripts/generate-placeholders.mjs`.
+
 ## Scripts
 
 | Script                 | Purpose                    |
