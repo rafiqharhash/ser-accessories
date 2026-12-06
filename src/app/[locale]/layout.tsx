@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { CartProvider } from "@/components/cart/CartProvider";
 import { ToastProvider } from "@/components/ui";
 import { fontVariables } from "@/lib/fonts";
 import { getDirection, routing } from "@/i18n/routing";
@@ -43,7 +45,12 @@ export default async function LocaleLayout({
     <html lang={locale} dir={getDirection(locale)} className={fontVariables}>
       <body>
         <NextIntlClientProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <CartProvider>
+              {children}
+              <CartDrawer />
+            </CartProvider>
+          </ToastProvider>
         </NextIntlClientProvider>
       </body>
     </html>

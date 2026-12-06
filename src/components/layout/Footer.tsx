@@ -1,26 +1,37 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-
-const columns = [
-  {
-    title: "shop",
-    links: ["rings", "bracelets", "custom"],
-    ns: "Nav",
-  },
-  {
-    title: "support",
-    links: ["contact", "shipping", "returns", "faq"],
-    ns: "Footer",
-  },
-] as const;
+import { NewsletterForm } from "./NewsletterForm";
 
 export function Footer() {
   const t = useTranslations();
   const year = new Date().getFullYear();
 
+  const columns = [
+    {
+      title: t("Footer.shop"),
+      links: [
+        { label: t("Nav.rings"), href: "/shop/rings" },
+        { label: t("Nav.bracelets"), href: "/shop/bracelets" },
+        { label: t("Nav.custom"), href: "/product/lens-photo-bracelet" },
+      ],
+    },
+    {
+      title: t("Footer.support"),
+      // Placeholders until the content pages exist.
+      links: [
+        { label: t("Footer.contact"), href: "#" },
+        { label: t("Footer.shipping"), href: "#" },
+        { label: t("Footer.returns"), href: "#" },
+        { label: t("Footer.faq"), href: "#" },
+      ],
+    },
+  ];
+
   return (
     <footer className="mt-24 border-t border-gold/30 bg-charcoal">
+      <NewsletterForm />
+      <div className="gold-line" />
       <div className="mx-auto grid max-w-6xl gap-12 px-6 py-16 md:grid-cols-[1.5fr_1fr_1fr]">
         <div className="max-w-sm">
           <Link href="/" className="mb-5 inline-flex items-center gap-3">
@@ -39,19 +50,17 @@ export function Footer() {
         </div>
 
         {columns.map((column) => (
-          <nav key={column.title} aria-label={t(`Footer.${column.title}`)}>
-            <h2 className="mb-5 text-sm tracking-widest text-gold">
-              {t(`Footer.${column.title}`)}
-            </h2>
+          <nav key={column.title} aria-label={column.title}>
+            <h2 className="mb-5 text-sm tracking-widest text-gold">{column.title}</h2>
             <ul className="space-y-3">
               {column.links.map((link) => (
-                <li key={link}>
-                  <a
-                    href="#"
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
                     className="text-cream/70 transition-colors duration-300 hover:text-gold-light"
                   >
-                    {t(`${column.ns}.${link}` as never)}
-                  </a>
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>
