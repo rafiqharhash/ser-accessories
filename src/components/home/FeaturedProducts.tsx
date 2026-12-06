@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ProductCard } from "@/components/product/ProductCard";
 import { buttonStyles } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { getFeaturedProducts } from "@/lib/products";
+import { getFeaturedProducts } from "@/lib/data/products";
 
 export async function FeaturedProducts() {
   const [t, products] = await Promise.all([

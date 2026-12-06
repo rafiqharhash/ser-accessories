@@ -4,18 +4,13 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { Link } from "@/i18n/navigation";
-import { routing, type Locale } from "@/i18n/routing";
+import type { Locale } from "@/i18n/routing";
 import { localize } from "@/lib/format";
-import { getAllProducts, getProductBySlug, getRelatedProducts } from "@/lib/products";
+import { getProductBySlug, getRelatedProducts } from "@/lib/data/products";
+
+export const dynamic = "force-dynamic";
 
 type Params = { locale: string; slug: string };
-
-export async function generateStaticParams() {
-  const products = await getAllProducts();
-  return routing.locales.flatMap((locale) =>
-    products.map((product) => ({ locale, slug: product.slug })),
-  );
-}
 
 export async function generateMetadata({
   params,

@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { getAllProducts } from "@/lib/products";
+import { getAllProducts } from "@/lib/data/products";
 import type { CatalogFilters } from "@/lib/catalog";
 import { Catalog } from "./Catalog";
 
