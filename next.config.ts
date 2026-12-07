@@ -4,12 +4,13 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const isProd = process.env.NODE_ENV === "production";
-const awsRegion = (process.env.AWS_REGION?.trim() || "eu-central-1").replace(
-  /[^a-z0-9-]/gi,
-  "",
-);
+const s3RegionRaw =
+  process.env.S3_REGION?.trim() ||
+  (!isProd ? process.env.AWS_REGION?.trim() : undefined) ||
+  "eu-central-1";
+const s3Region = s3RegionRaw.replace(/[^a-z0-9-]/gi, "");
 
-const s3Origins = `https://*.s3.${awsRegion}.amazonaws.com https://s3.${awsRegion}.amazonaws.com`;
+const s3Origins = `https://*.s3.${s3Region}.amazonaws.com https://s3.${s3Region}.amazonaws.com`;
 
 const cspDirectives = [
   "default-src 'self'",

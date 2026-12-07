@@ -21,7 +21,7 @@ npm install
 # 2. Configure environment
 cp .env.example .env.local
 # set MONGODB_URI, AUTH_SECRET, ORDER_TOKEN_SECRET, ADMIN_SEED_EMAIL, ADMIN_SEED_PASSWORD,
-# AWS_REGION, S3_BUCKET (and AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY locally)
+# S3_REGION, S3_BUCKET (and AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY locally)
 
 # 3. Seed MongoDB (idempotent: 12 products, 27 Egypt governorates, settings, owner admin)
 npm run seed
@@ -63,28 +63,52 @@ Requires Node.js 22 (`>=22 <23`, pinned in `package.json` and `.nvmrc`). The pro
 ## Deploy compatibility (AWS Amplify & Next.js 16)
 
 - **Node.js 22 pinned:** `package.json` specifies `"engines": { "node": ">=22 <23" }` and `.nvmrc` specifies `22`.
-- **AWS Amplify Hosting compatibility:** All routes use the standard Node.js runtime — there are **no** Edge runtime routes (`export const runtime = "edge"`), **no** `unstable_after`, and **no** streaming-dependent route logic.
-- **Next.js 16-specific features currently used** (and exact changes needed if downgrading to Next.js 15.x):
-  1. **`src/proxy.ts` (`proxy` export)** — Next.js 16 renamed Middleware (`middleware.ts`) to Proxy (`proxy.ts`). On Next.js 15.x, rename `src/proxy.ts` back to `src/middleware.ts` and rename the exported function from `proxy` to `middleware`.
-  2. **2-argument `revalidateTag(tag, "max")`** — Used in `src/lib/orders/service.ts` and `src/lib/admin/{products,shipping,banners,settings}-service.ts` (Next.js 16 added the cacheLife profile 2nd argument). On Next.js 15.x, remove the `"max"` argument and call `revalidateTag(tag)`.
-  3. **`LayoutProps<"/[locale]">` and `PageProps<"/[locale]/design-system">`** — Global generated route helpers used in `src/app/[locale]/layout.tsx` and `src/app/[locale]/(store)/design-system/page.tsx`. On Next.js 15.x, replace them with explicit inline prop types `{ params: Promise<{ locale: string }>; children: ReactNode }`.
-  4. **Top-level `turbopack.rules` + `@tailwindcss/turbopack` in `next.config.ts`** — Used alongside Next.js 16's default Turbopack bundler. On Next.js 15.x, switch to PostCSS (`@tailwindcss/postcss` in `postcss.config.mjs`) and remove `turbopack` from `next.config.ts`.
-  5. **`eslint-config-next` v16 flat config (`eslint.config.mjs`)** — Uses flat config exports (`eslint-config-next/core-web-vitals`, `eslint-config-next/typescript`) with React Compiler rules; downgrade `eslint-config-next` to v15 if downgrading Next.js.
+- **AWS Amplify Hosting compatibility:**
+  - **No Edge runtime routes:** Every page and API route runs on the standard Node.js runtime (`export const runtime = "edge"` is not used anywhere).
+  - **No `unstable_after`:** Background work does not rely on `unstable_after`; stale order expiry uses `POST /api/cron/expire-orders` and synchronous throttled checks on admin dashboard loads.
+  - **No reliance on on-demand ISR:** All database-backed storefront and admin pages use `export const dynamic = "force-dynamic"`, and cached reads (`unstable_cache`) include a 300-second TTL (`revalidate: 300`) fallback alongside `revalidateTag` calls.
+- **Ready fallback plan to Next.js 15.x (do NOT apply unless Amplify build requires 15.x):**
+  1. **`package.json`:** Pin `next` and `eslint-config-next` to `15.x` (keeping React 19 compatibility) and remove `@tailwindcss/turbopack` in favor of `@tailwindcss/postcss`.
+  2. **`src/proxy.ts` -> `src/middleware.ts`:** Rename `src/proxy.ts` to `src/middleware.ts` and rename `export default async function proxy(...)` to `export default async function middleware(...)`.
+  3. **`revalidateTag(tag, "max")` -> `revalidateTag(tag)`:** Remove the 2nd `"max"` cacheLife argument in `src/lib/orders/service.ts` and `src/lib/admin/{products,shipping,banners,settings}-service.ts`.
+  4. **`LayoutProps` / `PageProps`:** Replace `LayoutProps<"/[locale]">` (`src/app/[locale]/layout.tsx`) and `PageProps<"/[locale]/design-system">` (`src/app/[locale]/(store)/design-system/page.tsx`) with explicit `{ params: Promise<{ locale: string }>; children?: ReactNode }`.
+  5. **`next.config.ts` & CSS:** Remove top-level `turbopack.rules`, add `postcss.config.mjs` with `@tailwindcss/postcss`, and ensure `eslint.config.mjs` matches `eslint-config-next@15`.
+
+## Amplify deployment
+
+- **Build spec (`amplify.yml`):** Configured for Next.js SSR (`preBuild: npm ci`, writes only runtime env vars into `.env.production` via `env | grep`, runs `npm run build`, outputs `.next`).
+- **Required Amplify environment variable NAMES (configure in Amplify Console -> App settings -> Environment variables):**
+  - `MONGODB_URI`
+  - `AUTH_SECRET` (`32+` characters)
+  - `ORDER_TOKEN_SECRET` (`32+` characters, distinct from `AUTH_SECRET`)
+  - `CRON_SECRET` (`32+` characters)
+  - `S3_BUCKET`
+  - `S3_REGION` (do **not** use `AWS_REGION` — Amplify Hosting reserves/forbids variable names starting with `AWS`)
+  - `NEXT_PUBLIC_SITE_URL` (canonical `https://...` URL, no trailing slash)
+  - Optional: `TRUSTED_PROXY_HOPS` (default `1` for CloudFront/Amplify)
+  - Do **not** set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ALLOW_TEST_DATA_RESET=true`, or `ALLOW_DIAGNOSTICS=true` in production.
+- **`.env.production` special-character caveat:** `amplify.yml` copies the runtime env vars into `.env.production` via unquoted `env | grep -e '^NAME='`. URL query characters (`?`, `&`, `=`, `@`, `%`) survive intact, while Next.js's `dotenv`/`dotenv-expand` parser treats `#` as a comment and `$` as variable expansion — URL-encode `#` as `%23` and `$` as `%24` in `MONGODB_URI` passwords and avoid `#`/`$` in secrets.
+- **Node 22 setting:** In Amplify Console -> **Build settings -> Build image settings**, select a Node 22 build image (or rely on `.nvmrc` = `22` / `package.json` `engines`).
+- **Compute role requirement:** Attach an IAM **SSR Compute Role** in Amplify Hosting -> **App settings -> IAM roles** with access to the private S3 bucket:
+  - `s3:ListBucket` on the bucket ARN
+  - `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on the bucket object ARN (`/*`)
+- **S3 CORS origins:** In S3 -> **Permissions -> Cross-origin resource sharing (CORS)**, allow `POST` with `AllowedHeaders: ["*"]` from both the Amplify branch domain (`https://<branch>.<appId>.amplifyapp.com`) and your custom production origin(s) (`https://<your-domain>` and `https://www.<your-domain>` if used).
+- **MongoDB Atlas network access:** Amplify SSR compute runs on dynamic AWS IPs without a fixed static egress IP unless attached to a VPC NAT gateway. Either configure Atlas VPC Peering / AWS PrivateLink, or allow `0.0.0.0/0` in Atlas Network Access protected by strong SCRAM credentials and mandatory TLS.
 
 ## Production checklist
 
 - **Required environment variables (runtime & build):**
-  - `MONGODB_URI` — MongoDB Atlas URI (allow app egress IPs/VPC peering in Atlas Network Access, verify TLS, and ensure Mongoose indexes sync including the TTL index on `ratelimits.expiresAt`).
+  - `MONGODB_URI` — MongoDB Atlas URI (ensure Mongoose indexes sync, including the TTL index on `ratelimits.expiresAt`).
   - `AUTH_SECRET` — Random **32+ character** secret.
   - `ORDER_TOKEN_SECRET` — Random **32+ character** secret (different from `AUTH_SECRET`).
   - `CRON_SECRET` — Random **32+ character** secret used in the `x-cron-secret` (or `Authorization: Bearer`) header for `POST /api/cron/expire-orders`.
   - `NEXT_PUBLIC_SITE_URL` — Canonical HTTPS URL of the storefront (no trailing slash), required in production for metadata, canonical links, sitemap, and `robots.txt`.
-  - `AWS_REGION` — Set at **both build time** (embedded in `Content-Security-Policy` headers in `next.config.ts`) and **runtime** (AWS SDK S3 client).
+  - `S3_REGION` — Set at **both build time** (embedded in `Content-Security-Policy` headers in `next.config.ts`) and **runtime** (AWS SDK S3 client). Use `S3_REGION` instead of `AWS_REGION` on Amplify (`AWS_REGION` only acts as a local-dev fallback when `S3_REGION` is omitted).
   - `S3_BUCKET` — Private S3 bucket name (`Block All Public Access` enabled, CORS allowing `POST` from `NEXT_PUBLIC_SITE_URL`).
   - `ALLOW_TEST_DATA_RESET` — Keep `false` or unset in production (`src/lib/env.ts` fails startup if `"true"` when `NODE_ENV=production`).
   - `TRUSTED_PROXY_HOPS` — Integer count (`1–10`, default `1`) of trusted reverse proxies/CDNs in front of the app (`getClientIp` selects the entry `TRUSTED_PROXY_HOPS` positions from the end of `x-forwarded-for`).
   - `ALLOW_DIAGNOSTICS` / `ALLOW_PROD_DIAGNOSTICS` — Keep `false` (or unset) in production (`src/lib/env.ts` fails startup if `ALLOW_DIAGNOSTICS=true` in production unless `ALLOW_PROD_DIAGNOSTICS=true` is also explicitly set). Only enable both temporarily to hit `GET /api/admin/diagnostics/ip` as owner once on Amplify to confirm `TRUSTED_PROXY_HOPS`, then set both back to `false`.
-  - Leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` **unset** in production so the Amplify SSR IAM role is used automatically.
+  - Leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` **unset** in production so the Amplify SSR compute role is used automatically.
 - **IAM permissions for the SSR compute role:**
   - `s3:ListBucket` on `arn:aws:s3:::<S3_BUCKET>`
   - `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on `arn:aws:s3:::<S3_BUCKET>/*`

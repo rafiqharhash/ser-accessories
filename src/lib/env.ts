@@ -1,83 +1,109 @@
 import { z } from "zod";
 
-const envSchema = z
-  .object({
-    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-    MONGODB_URI: z.string().trim().min(1, "MONGODB_URI is required."),
-    AUTH_SECRET: z.string().trim().min(16, "AUTH_SECRET must be at least 16 characters."),
-    ORDER_TOKEN_SECRET: z
-      .string()
-      .trim()
-      .min(16, "ORDER_TOKEN_SECRET must be at least 16 characters."),
-    AWS_REGION: z.string().trim().min(1, "AWS_REGION is required."),
-    S3_BUCKET: z.string().trim().min(1, "S3_BUCKET is required."),
-    // Local development only — omit in production so the AWS SDK uses the IAM role.
-    AWS_ACCESS_KEY_ID: z
-      .string()
-      .trim()
-      .optional()
-      .transform((v) => (v === "" ? undefined : v)),
-    AWS_SECRET_ACCESS_KEY: z
-      .string()
-      .trim()
-      .optional()
-      .transform((v) => (v === "" ? undefined : v)),
-    NEXT_PUBLIC_SITE_URL: z
-      .string()
-      .trim()
-      .optional()
-      .transform((v) => (v === "" ? undefined : v))
-      .refine((v) => !v || isValidHttpUrl(v), {
-        message: "NEXT_PUBLIC_SITE_URL must be a valid http(s) URL.",
-      }),
-    CRON_SECRET: z
-      .string()
-      .trim()
-      .optional()
-      .transform((v) => (v === "" ? undefined : v)),
-    TRUSTED_PROXY_HOPS: z
-      .string()
-      .trim()
-      .optional()
-      .transform((v) => (!v ? 1 : Number(v)))
-      .pipe(z.number().int().min(1).max(10)),
-    ALLOW_TEST_DATA_RESET: z.enum(["true", "false", ""]).optional(),
-    ALLOW_DIAGNOSTICS: z.enum(["true", "false", ""]).optional(),
-    ALLOW_PROD_DIAGNOSTICS: z.enum(["true", "false", ""]).optional(),
-  })
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const optionalTrimmedString = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v === "" ? undefined : v));
+
+const rawEnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  MONGODB_URI: optionalTrimmedString,
+  AUTH_SECRET: optionalTrimmedString,
+  ORDER_TOKEN_SECRET: optionalTrimmedString,
+  S3_REGION: optionalTrimmedString,
+  // Local-dev fallback ONLY when S3_REGION is absent; Amplify forbids `AWS*` env vars.
+  AWS_REGION: optionalTrimmedString,
+  S3_BUCKET: optionalTrimmedString,
+  // Local development only — omit in production so the AWS SDK uses the Amplify compute role.
+  AWS_ACCESS_KEY_ID: optionalTrimmedString,
+  AWS_SECRET_ACCESS_KEY: optionalTrimmedString,
+  NEXT_PUBLIC_SITE_URL: optionalTrimmedString,
+  CRON_SECRET: optionalTrimmedString,
+  TRUSTED_PROXY_HOPS: optionalTrimmedString,
+  ALLOW_TEST_DATA_RESET: optionalTrimmedString,
+  ALLOW_DIAGNOSTICS: optionalTrimmedString,
+  ALLOW_PROD_DIAGNOSTICS: optionalTrimmedString,
+});
+
+const envSchema = rawEnvSchema
   .superRefine((data, ctx) => {
     const isProd = data.NODE_ENV === "production";
 
+    if (!data.MONGODB_URI) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MONGODB_URI"],
+        message: "MONGODB_URI is required.",
+      });
+    }
+
+    const authMin = isProd ? 32 : 16;
+    if (!data.AUTH_SECRET || data.AUTH_SECRET.length < authMin) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AUTH_SECRET"],
+        message: isProd
+          ? "AUTH_SECRET is required and must be at least 32 characters in production."
+          : "AUTH_SECRET is required and must be at least 16 characters.",
+      });
+    }
+
+    const tokenMin = isProd ? 32 : 16;
+    if (!data.ORDER_TOKEN_SECRET || data.ORDER_TOKEN_SECRET.length < tokenMin) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ORDER_TOKEN_SECRET"],
+        message: isProd
+          ? "ORDER_TOKEN_SECRET is required and must be at least 32 characters in production."
+          : "ORDER_TOKEN_SECRET is required and must be at least 16 characters.",
+      });
+    }
+
+    const resolvedS3Region = data.S3_REGION ?? (!isProd ? data.AWS_REGION : undefined);
+    if (!resolvedS3Region) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["S3_REGION"],
+        message: isProd
+          ? "S3_REGION is required in production."
+          : "S3_REGION (or AWS_REGION fallback in local dev) is required.",
+      });
+    }
+
+    if (!data.S3_BUCKET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["S3_BUCKET"],
+        message: "S3_BUCKET is required.",
+      });
+    }
+
     if (isProd) {
-      if (data.AUTH_SECRET.length < 32) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["AUTH_SECRET"],
-          message: "AUTH_SECRET must be at least 32 characters in production.",
-        });
-      }
-
-      if (data.ORDER_TOKEN_SECRET.length < 32) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["ORDER_TOKEN_SECRET"],
-          message: "ORDER_TOKEN_SECRET must be at least 32 characters in production.",
-        });
-      }
-
       if (!data.CRON_SECRET || data.CRON_SECRET.length < 32) {
         ctx.addIssue({
           code: "custom",
           path: ["CRON_SECRET"],
-          message: "CRON_SECRET must be at least 32 characters in production.",
+          message:
+            "CRON_SECRET is required and must be at least 32 characters in production.",
         });
       }
 
-      if (!data.NEXT_PUBLIC_SITE_URL) {
+      if (!data.NEXT_PUBLIC_SITE_URL || !isValidHttpUrl(data.NEXT_PUBLIC_SITE_URL)) {
         ctx.addIssue({
           code: "custom",
           path: ["NEXT_PUBLIC_SITE_URL"],
-          message: "NEXT_PUBLIC_SITE_URL is required in production.",
+          message:
+            "NEXT_PUBLIC_SITE_URL is required and must be a valid http(s) URL in production.",
         });
       }
 
@@ -97,23 +123,71 @@ const envSchema = z
             "ALLOW_DIAGNOSTICS cannot be true in production unless ALLOW_PROD_DIAGNOSTICS=true is also set explicitly.",
         });
       }
-    } else if (data.CRON_SECRET && data.CRON_SECRET.length < 16) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["CRON_SECRET"],
-        message: "CRON_SECRET must be at least 16 characters when configured.",
-      });
-    }
-  });
+    } else {
+      if (data.CRON_SECRET && data.CRON_SECRET.length < 16) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CRON_SECRET"],
+          message: "CRON_SECRET must be at least 16 characters when configured.",
+        });
+      }
 
-function isValidHttpUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
+      if (data.NEXT_PUBLIC_SITE_URL && !isValidHttpUrl(data.NEXT_PUBLIC_SITE_URL)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["NEXT_PUBLIC_SITE_URL"],
+          message: "NEXT_PUBLIC_SITE_URL must be a valid http(s) URL.",
+        });
+      }
+    }
+
+    if (data.TRUSTED_PROXY_HOPS !== undefined) {
+      const hops = Number(data.TRUSTED_PROXY_HOPS);
+      if (!Number.isInteger(hops) || hops < 1 || hops > 10) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["TRUSTED_PROXY_HOPS"],
+          message: "TRUSTED_PROXY_HOPS must be an integer between 1 and 10.",
+        });
+      }
+    }
+
+    for (const flagName of [
+      "ALLOW_TEST_DATA_RESET",
+      "ALLOW_DIAGNOSTICS",
+      "ALLOW_PROD_DIAGNOSTICS",
+    ] as const) {
+      const val = data[flagName];
+      if (val !== undefined && val !== "true" && val !== "false") {
+        ctx.addIssue({
+          code: "custom",
+          path: [flagName],
+          message: `${flagName} must be "true" or "false" when set.`,
+        });
+      }
+    }
+  })
+  .transform((data) => {
+    const isProd = data.NODE_ENV === "production";
+    const resolvedS3Region = data.S3_REGION ?? (!isProd ? data.AWS_REGION : undefined)!;
+
+    return {
+      NODE_ENV: data.NODE_ENV,
+      MONGODB_URI: data.MONGODB_URI!,
+      AUTH_SECRET: data.AUTH_SECRET!,
+      ORDER_TOKEN_SECRET: data.ORDER_TOKEN_SECRET!,
+      S3_REGION: resolvedS3Region,
+      S3_BUCKET: data.S3_BUCKET!,
+      AWS_ACCESS_KEY_ID: !isProd ? data.AWS_ACCESS_KEY_ID : undefined,
+      AWS_SECRET_ACCESS_KEY: !isProd ? data.AWS_SECRET_ACCESS_KEY : undefined,
+      NEXT_PUBLIC_SITE_URL: data.NEXT_PUBLIC_SITE_URL,
+      CRON_SECRET: data.CRON_SECRET,
+      TRUSTED_PROXY_HOPS: data.TRUSTED_PROXY_HOPS ? Number(data.TRUSTED_PROXY_HOPS) : 1,
+      ALLOW_TEST_DATA_RESET: data.ALLOW_TEST_DATA_RESET,
+      ALLOW_DIAGNOSTICS: data.ALLOW_DIAGNOSTICS,
+      ALLOW_PROD_DIAGNOSTICS: data.ALLOW_PROD_DIAGNOSTICS,
+    };
+  });
 
 export type ValidatedEnv = z.infer<typeof envSchema>;
 
@@ -135,6 +209,7 @@ export function validateEnv(): ValidatedEnv {
     MONGODB_URI: process.env.MONGODB_URI,
     AUTH_SECRET: process.env.AUTH_SECRET,
     ORDER_TOKEN_SECRET: process.env.ORDER_TOKEN_SECRET,
+    S3_REGION: process.env.S3_REGION,
     AWS_REGION: process.env.AWS_REGION,
     S3_BUCKET: process.env.S3_BUCKET,
     AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
@@ -197,14 +272,23 @@ export function getS3Env(): {
   accessKeyId?: string;
   secretAccessKey?: string;
 } {
-  const region = process.env.AWS_REGION?.trim();
+  const isProd = process.env.NODE_ENV === "production";
+  const region =
+    process.env.S3_REGION?.trim() ||
+    (!isProd ? process.env.AWS_REGION?.trim() : undefined);
   const bucket = process.env.S3_BUCKET?.trim();
+
   if (!region || !bucket) {
-    throw new Error("AWS_REGION and S3_BUCKET must be configured.");
+    throw new Error("S3_REGION and S3_BUCKET must be configured.");
   }
 
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim() || undefined;
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim() || undefined;
+  // Never read static AWS_* credentials in production; use the Amplify compute role.
+  const accessKeyId = !isProd
+    ? process.env.AWS_ACCESS_KEY_ID?.trim() || undefined
+    : undefined;
+  const secretAccessKey = !isProd
+    ? process.env.AWS_SECRET_ACCESS_KEY?.trim() || undefined
+    : undefined;
 
   return {
     region,
