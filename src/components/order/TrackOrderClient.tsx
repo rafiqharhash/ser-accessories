@@ -6,6 +6,7 @@ import { Button, Card, CardBody, Input } from "@/components/ui";
 import type { PublicOrderDTO } from "@/lib/orders/service";
 import { trackOrderSchema } from "@/lib/schemas/checkout";
 import { PublicOrderView } from "./PublicOrderView";
+import { ReceiptReuploadCard } from "./ReceiptReuploadCard";
 
 export function TrackOrderClient() {
   const t = useTranslations("Track");
@@ -16,6 +17,7 @@ export function TrackOrderClient() {
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<PublicOrderDTO | null>(null);
+  const [verifiedPhone, setVerifiedPhone] = useState<string>("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,6 +48,7 @@ export function TrackOrderClient() {
 
       if (response.ok && json.data?.order) {
         setOrder(json.data.order);
+        setVerifiedPhone(parsed.data.phone);
         return;
       }
 
@@ -120,7 +123,19 @@ export function TrackOrderClient() {
         </CardBody>
       </Card>
 
-      {order && <PublicOrderView order={order} />}
+      {order && (
+        <div className="space-y-8">
+          {order.status === "pending_payment" && verifiedPhone && (
+            <ReceiptReuploadCard
+              orderNumber={order.orderNumber}
+              rejectionReason={order.rejectionReason}
+              auth={{ phone: verifiedPhone }}
+              onOrderUpdated={setOrder}
+            />
+          )}
+          <PublicOrderView order={order} />
+        </div>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { ToastProvider } from "@/components/ui";
 import { fontVariables } from "@/lib/fonts";
+import { buildAbsoluteUrl, DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo";
 import { getDirection, routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -21,14 +22,34 @@ export async function generateMetadata({
     ? requested
     : routing.defaultLocale;
   const t = await getTranslations({ locale, namespace: "Meta" });
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
   return {
-    title: t("title"),
+    title: {
+      default: t("title"),
+      template: `%s | ${t("brand")}`,
+    },
     description: t("description"),
-    metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+    metadataBase: getSiteUrl(),
     alternates: {
-      languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])),
+      canonical: buildAbsoluteUrl(`/${locale}`),
+      languages: {
+        ...Object.fromEntries(routing.locales.map((l) => [l, buildAbsoluteUrl(`/${l}`)])),
+        "x-default": buildAbsoluteUrl(`/${routing.defaultLocale}`),
+      },
+    },
+    openGraph: {
+      title: t("title"),
+      description: t("description"),
+      siteName: t("brand"),
+      locale: locale === "ar" ? "ar_EG" : "en_US",
+      type: "website",
+      images: [{ url: buildAbsoluteUrl(DEFAULT_OG_IMAGE), alt: t("title") }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: t("title"),
+      description: t("description"),
+      images: [buildAbsoluteUrl(DEFAULT_OG_IMAGE)],
     },
   };
 }

@@ -1,9 +1,27 @@
-import { routing } from "@/i18n/routing";
+import type { Metadata } from "next";
+import { routing, type Locale } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { use, type ReactNode } from "react";
 import { InteractiveDemo } from "@/components/design-system/InteractiveDemo";
 import { Badge, Button } from "@/components/ui";
+import { buildPageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale: locale as Locale, namespace: "Meta" });
+  return buildPageMetadata({
+    locale: locale as Locale,
+    pathname: "/design-system",
+    title: t("title"),
+    description: t("description"),
+    noIndex: true,
+  });
+}
 
 const colors = [
   { key: "ink", hex: "#0A0A0A", className: "bg-ink" },

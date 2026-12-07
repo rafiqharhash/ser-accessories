@@ -5,8 +5,9 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { localize } from "@/lib/format";
 import { getProductBySlug, getRelatedProducts } from "@/lib/data/products";
+import { localize } from "@/lib/format";
+import { buildPageMetadata, buildProductJsonLd } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +20,24 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   const product = await getProductBySlug(slug);
-  if (!product) return {};
-  return {
+  if (!product) {
+    const t = await getTranslations({ locale: locale as Locale, namespace: "Meta" });
+    return buildPageMetadata({
+      locale: locale as Locale,
+      pathname: `/product/${slug}`,
+      title: t("title"),
+      description: t("description"),
+      noIndex: true,
+    });
+  }
+
+  return buildPageMetadata({
+    locale: locale as Locale,
+    pathname: `/product/${product.slug}`,
     title: localize(product.name, locale),
     description: localize(product.description, locale),
-    openGraph: { images: product.images.slice(0, 1) },
-  };
+    image: product.images[0],
+  });
 }
 
 export default async function ProductPage({ params }: { params: Promise<Params> }) {
@@ -40,9 +53,17 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   ]);
   const categoryHref = product.category === "ring" ? "/shop/rings" : "/shop/bracelets";
   const categoryLabel = (await getTranslations("Categories"))(product.category);
+  const jsonLd = buildProductJsonLd(product, locale as Locale);
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+
       <nav aria-label={t("breadcrumb")} className="mb-8 text-sm text-muted">
         <ol className="flex flex-wrap items-center gap-2">
           <li>

@@ -38,6 +38,9 @@ export function AdminSettingsClient({
       ? String(initialSettings.freeShippingThreshold)
       : "",
   );
+  const [staleOrderExpiryHours, setStaleOrderExpiryHours] = useState(
+    String(initialSettings.staleOrderExpiryHours ?? 72),
+  );
   const [storeNameEn, setStoreNameEn] = useState(initialSettings.storeName.en);
   const [storeNameAr, setStoreNameAr] = useState(initialSettings.storeName.ar);
   const [announcementEn, setAnnouncementEn] = useState(
@@ -49,6 +52,7 @@ export function AdminSettingsClient({
 
   const [saving, setSaving] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string>();
+  const [runningExpiry, setRunningExpiry] = useState(false);
 
   // Test data reset modal
   const [resetOpen, setResetOpen] = useState(false);
@@ -70,6 +74,7 @@ export function AdminSettingsClient({
     setFreeShippingThreshold(
       s.freeShippingThreshold !== undefined ? String(s.freeShippingThreshold) : "",
     );
+    setStaleOrderExpiryHours(String(s.staleOrderExpiryHours ?? 72));
     setStoreNameEn(s.storeName.en);
     setStoreNameAr(s.storeName.ar);
     setAnnouncementEn(s.announcementBar.en);
@@ -89,6 +94,7 @@ export function AdminSettingsClient({
       freeShippingThreshold: freeShippingThreshold.trim()
         ? Number(freeShippingThreshold)
         : null,
+      staleOrderExpiryHours: Number(staleOrderExpiryHours || 72),
       storeName: { ar: storeNameAr.trim(), en: storeNameEn.trim() },
       announcementBar: { ar: announcementAr.trim(), en: announcementEn.trim() },
       version,
@@ -122,12 +128,38 @@ export function AdminSettingsClient({
       setVersion(json.data.settings.version);
       setWhatsappNumber(json.data.settings.whatsappNumber);
       setVodafoneCashNumber(json.data.settings.vodafoneCashNumber);
+      setStaleOrderExpiryHours(String(json.data.settings.staleOrderExpiryHours));
       setConflictBanner(false);
       toast(t("savedToast"), "success");
     } catch {
       setErrorBanner(t("error"));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleRunExpiry() {
+    setRunningExpiry(true);
+    try {
+      const res = await fetch("/api/admin/orders/expire", { method: "POST" });
+      const json = (await res.json()) as {
+        data?: { scanned: number; expired: number; cutoffHours: number };
+      };
+      if (!res.ok || !json.data) {
+        toast(t("error"), "error");
+        return;
+      }
+      toast(
+        t("expiryDone", {
+          expired: json.data.expired,
+          scanned: json.data.scanned,
+        }),
+        "success",
+      );
+    } catch {
+      toast(t("error"), "error");
+    } finally {
+      setRunningExpiry(false);
     }
   }
 
@@ -240,7 +272,7 @@ export function AdminSettingsClient({
             <CardTitle>{t("shippingCard")}</CardTitle>
           </CardHeader>
           <CardBody className="space-y-4 pb-6">
-            <div className="max-w-sm">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Input
                 type="number"
                 dir="ltr"
@@ -248,6 +280,16 @@ export function AdminSettingsClient({
                 label={t("freeShippingLabel")}
                 value={freeShippingThreshold}
                 onChange={(e) => setFreeShippingThreshold(e.target.value)}
+              />
+              <Input
+                type="number"
+                dir="ltr"
+                min={1}
+                max={720}
+                label={t("expiryHoursLabel")}
+                value={staleOrderExpiryHours}
+                onChange={(e) => setStaleOrderExpiryHours(e.target.value)}
+                required
               />
             </div>
 
@@ -283,6 +325,23 @@ export function AdminSettingsClient({
           {saving ? t("saving") : t("save")}
         </Button>
       </form>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("expiryCard")}</CardTitle>
+        </CardHeader>
+        <CardBody className="space-y-4 pb-6">
+          <p className="text-sm text-cream/80">{t("expiryHoursHint")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={runningExpiry}
+            onClick={() => void handleRunExpiry()}
+          >
+            {runningExpiry ? t("runningExpiry") : t("runExpiryButton")}
+          </Button>
+        </CardBody>
+      </Card>
 
       {initialSettings.allowTestDataReset && (
         <Card className="border-red-400/40">

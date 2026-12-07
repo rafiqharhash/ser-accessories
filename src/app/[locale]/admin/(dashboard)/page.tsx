@@ -12,6 +12,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { formatPrice, localize } from "@/lib/format";
 import { getAdminDashboardStats } from "@/lib/orders/admin-service";
+import { maybeRunLazyOrderExpiry } from "@/lib/orders/expiry";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ export default async function AdminDashboardPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
+
+  await maybeRunLazyOrderExpiry();
 
   const [t, tCheckout, stats] = await Promise.all([
     getTranslations("Admin.dashboard"),

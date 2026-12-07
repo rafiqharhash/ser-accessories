@@ -436,6 +436,58 @@ export function AdminOrderDetailClient({
                   onRefreshLinks={() => void reloadOrder()}
                   refreshing={refreshing}
                 />
+
+                {order.receiptHistory.length > 0 && (
+                  <div className="space-y-3 border-t border-gold/20 pt-4">
+                    <h3 className="text-xs tracking-[0.2em] text-gold">
+                      {t("receiptHistoryTitle")}
+                    </h3>
+                    <ul className="space-y-3">
+                      {order.receiptHistory.map((item, idx) => (
+                        <li
+                          key={`${item.replacedAt}-${idx}`}
+                          className="space-y-2 border border-gold/20 bg-ink/50 p-3 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-cream/85">
+                              {t("replacedAtLabel", {
+                                date: dateFmt.format(new Date(item.replacedAt)),
+                              })}
+                            </span>
+                            {item.url && !item.mediaUnavailable ? (
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={buttonStyles("outline", "sm")}
+                              >
+                                {item.isPdf ? t("openPdf") : t("openInNewTab")}
+                              </a>
+                            ) : (
+                              <span className="text-amber-200">
+                                {t("mediaUnavailable")}
+                              </span>
+                            )}
+                          </div>
+                          {item.rejectionReason && (
+                            <p className="text-muted">
+                              {t("rejectedReasonLabel", { reason: item.rejectionReason })}
+                            </p>
+                          )}
+                          {!item.isPdf && item.url && !item.mediaUnavailable && (
+                            /* Presigned private S3 URLs are short-lived and dynamic */
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={item.url}
+                              alt={t("previousReceiptLabel")}
+                              className="max-h-36 border border-gold/20 object-contain"
+                            />
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </CardBody>
             </Card>
 
@@ -470,8 +522,10 @@ export function AdminOrderDetailClient({
                           <OrderStatusBadge status={entry.status} />
                         </div>
                         <p className="text-xs text-muted">
-                          {entry.changedByName ?? t("historySystem")} ·{" "}
-                          {dateFmt.format(new Date(entry.changedAt))}
+                          {entry.changedBy === "customer"
+                            ? t("historyCustomer")
+                            : (entry.changedByName ?? t("historySystem"))}{" "}
+                          · {dateFmt.format(new Date(entry.changedAt))}
                         </p>
                         {entry.note && (
                           <p className="border border-gold/20 bg-ink/50 px-3 py-2 text-sm text-cream/90">
@@ -736,6 +790,13 @@ export function AdminOrderDetailClient({
                   {t("cancelStockWarning")}
                 </p>
               )}
+
+              {order.status === "payment_review" &&
+                pendingStatus === "pending_payment" && (
+                  <p className="border border-gold/30 bg-ink/60 px-3 py-2 text-xs text-cream/85">
+                    {t("rejectionVisibleToCustomerNote")}
+                  </p>
+                )}
 
               {pendingStatus === "shipped" && (
                 <div className="grid gap-3 sm:grid-cols-2">

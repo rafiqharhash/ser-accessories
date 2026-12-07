@@ -1,7 +1,40 @@
 {
   "Meta": {
+    "brand": "Ser Accessories",
     "title": "Ser Accessories — Luxury Jewelry",
-    "description": "Luxury rings and customizable bracelets, crafted in black and gold."
+    "description": "Luxury rings and customizable bracelets, crafted in black and gold.",
+    "home": {
+      "title": "Luxury Rings & Custom Bracelets",
+      "description": "Discover Ser Accessories — quiet-luxury rings and custom lens bracelets crafted in black and gold, shipped across Egypt."
+    },
+    "shop": {
+      "title": "Shop All Jewelry",
+      "description": "Browse handcrafted rings and customizable lens bracelets from Ser Accessories."
+    },
+    "rings": {
+      "title": "Rings Collection",
+      "description": "Explore Ser Accessories rings crafted in warm gold and sterling finishes."
+    },
+    "bracelets": {
+      "title": "Custom Lens Bracelets",
+      "description": "Personalize luxury bracelets with your own photo or meaningful text."
+    },
+    "checkout": {
+      "title": "Checkout",
+      "description": "Complete your Ser Accessories order."
+    },
+    "track": {
+      "title": "Track Your Order",
+      "description": "Check the live status of your Ser Accessories order."
+    },
+    "order": {
+      "title": "Order Details",
+      "description": "View your Ser Accessories order confirmation and status."
+    },
+    "admin": {
+      "title": "Admin Workspace",
+      "description": "Ser Accessories store administration."
+    }
   },
   "Brand": {
     "name": "Ser Accessories",
@@ -245,7 +278,13 @@
       "notesEmpty": "No internal notes yet.",
       "historyCard": "Audit history",
       "historySystem": "System",
+      "historyCustomer": "Customer",
       "historyEmpty": "No history entries yet.",
+      "receiptHistoryTitle": "Previous receipts",
+      "previousReceiptLabel": "Previous payment receipt",
+      "replacedAtLabel": "Replaced on {date}",
+      "rejectedReasonLabel": "Rejection reason: {reason}",
+      "rejectionVisibleToCustomerNote": "This reason will be displayed to the customer so they can upload a clearer receipt.",
       "errors": {
         "VERSION_CONFLICT": "Order was updated by someone else. Reload and try again.",
         "OWNER_REQUIRED_TO_CANCEL": "Only an owner can cancel a confirmed or later order.",
@@ -490,6 +529,12 @@
       "emailLabel": "Contact email",
       "shippingCard": "Shipping & storefront",
       "freeShippingLabel": "Free shipping threshold in EGP (leave blank to disable)",
+      "expiryHoursLabel": "Unpaid order auto-expiry (hours)",
+      "expiryCard": "Stale order expiry",
+      "expiryHoursHint": "Orders left in pending payment beyond the configured hours are automatically cancelled with stock restored. Also runs periodically in the background.",
+      "runExpiryButton": "Run expiry now",
+      "runningExpiry": "Running expiry...",
+      "expiryDone": "Expired {expired} of {scanned} stale orders.",
       "storeNameEn": "Store name (EN)",
       "storeNameAr": "Store name (AR)",
       "announcementEn": "Announcement bar (EN)",
@@ -936,6 +981,35 @@
       "shipped": "Shipped",
       "delivered": "Delivered",
       "cancelled": "Cancelled"
+    },
+    "reupload": {
+      "eyebrow": "Action required",
+      "title": "Upload a new receipt",
+      "reasonLabel": "Why a new receipt is needed",
+      "defaultReason": "Your previous transfer receipt could not be verified. Please upload a clearer screenshot or PDF of your transfer.",
+      "missingReceipt": "Please upload your new payment receipt first.",
+      "submit": "Submit new receipt",
+      "submitting": "Submitting receipt...",
+      "successToast": "New receipt submitted for review",
+      "rateLimited": "Too many upload attempts. Please wait a few minutes and try again.",
+      "conflict": "This order is no longer awaiting a receipt. Please refresh the page.",
+      "genericError": "Could not submit your new receipt. Please try again."
+    }
+  },
+  "Errors": {
+    "notFound": {
+      "eyebrow": "404",
+      "title": "This piece could not be found",
+      "subtitle": "The page you are looking for may have moved or is no longer available.",
+      "homeCta": "Return home",
+      "shopCta": "Browse collection"
+    },
+    "generic": {
+      "eyebrow": "Unexpected error",
+      "title": "Something went wrong",
+      "subtitle": "We could not complete this request right now. Please try again in a moment.",
+      "retryCta": "Try again",
+      "homeCta": "Return home"
     }
   },
   "Track": {
