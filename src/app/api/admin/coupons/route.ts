@@ -4,6 +4,7 @@ import { createAdminCoupon, listAdminCoupons } from "@/lib/admin/coupons-service
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { OrderError } from "@/lib/orders/service";
 import { couponInputSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -15,7 +16,7 @@ export async function GET() {
     const coupons = await listAdminCoupons();
     return jsonOk({ coupons }, 200, NO_STORE);
   } catch (error) {
-    console.error("GET /api/admin/coupons failed:", error);
+    logError("GET /api/admin/coupons", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("POST /api/admin/coupons failed:", error);
+    logError("POST /api/admin/coupons", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

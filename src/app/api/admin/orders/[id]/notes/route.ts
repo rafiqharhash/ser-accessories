@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { addAdminInternalNote } from "@/lib/orders/admin-service";
 import { OrderError } from "@/lib/orders/service";
 import { addInternalNoteSchema, objectIdSchema } from "@/lib/schemas/admin-orders";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -50,7 +51,7 @@ export async function POST(
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("POST /api/admin/orders/[id]/notes failed:", error);
+    logError("POST /api/admin/orders/[id]/notes", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

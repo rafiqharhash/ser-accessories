@@ -4,6 +4,7 @@ import { createAdminBanner, listAdminBanners } from "@/lib/admin/banners-service
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { OrderError } from "@/lib/orders/service";
 import { bannerInputSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -15,7 +16,7 @@ export async function GET() {
     const banners = await listAdminBanners();
     return jsonOk({ banners }, 200, NO_STORE);
   } catch (error) {
-    console.error("GET /api/admin/banners failed:", error);
+    logError("GET /api/admin/banners", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("POST /api/admin/banners failed:", error);
+    logError("POST /api/admin/banners", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

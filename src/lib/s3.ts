@@ -6,6 +6,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { getS3Env } from "@/lib/env";
 import {
   isValidS3KeyForPurpose,
   MIME_TO_EXT,
@@ -18,22 +19,14 @@ const globalForS3 = globalThis as typeof globalThis & {
 };
 
 function getS3Config(): { region: string; bucket: string } {
-  const region = process.env.AWS_REGION?.trim();
-  const bucket = process.env.S3_BUCKET?.trim();
-
-  if (!region || !bucket) {
-    throw new Error("AWS_REGION and S3_BUCKET must be configured.");
-  }
-
+  const { region, bucket } = getS3Env();
   return { region, bucket };
 }
 
 function getS3Client(): S3Client {
   if (globalForS3._s3Client) return globalForS3._s3Client;
 
-  const { region } = getS3Config();
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
+  const { region, accessKeyId, secretAccessKey } = getS3Env();
 
   // Only pass explicit credentials in local dev when both keys are provided;
   // in production omit `credentials` so the SDK uses the IAM role / default chain.

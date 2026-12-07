@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getS3ObjectStream } from "@/lib/s3";
 import { isPublicMediaKey } from "@/lib/schemas/upload";
+import { logError } from "@/lib/logger";
 
 export async function GET(
   _request: NextRequest,
@@ -47,7 +48,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error("GET /api/media failed:", error);
+    logError("GET /api/media", error);
     return new NextResponse(null, { status: 500 });
   }
 }

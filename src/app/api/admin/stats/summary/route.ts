@@ -5,6 +5,8 @@ import {
   getAdminDashboardStats,
   getAwaitingReviewCount,
 } from "@/lib/orders/admin-service";
+import { maybeRunLazyOrderExpiry } from "@/lib/orders/expiry";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -20,10 +22,11 @@ export async function GET(request: NextRequest) {
       return jsonOk({ awaitingReviewCount }, 200, NO_STORE);
     }
 
+    await maybeRunLazyOrderExpiry();
     const stats = await getAdminDashboardStats();
     return jsonOk(stats, 200, NO_STORE);
   } catch (error) {
-    console.error("GET /api/admin/stats/summary failed:", error);
+    logError("GET /api/admin/stats/summary", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

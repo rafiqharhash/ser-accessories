@@ -1,12 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-
-function getOrderTokenSecret(): string {
-  const secret = process.env.ORDER_TOKEN_SECRET?.trim();
-  if (!secret || secret.length < 16) {
-    throw new Error("ORDER_TOKEN_SECRET is not configured (minimum 16 characters).");
-  }
-  return secret;
-}
+import { getOrderTokenSecret } from "@/lib/env";
 
 export function signOrderToken(orderNumber: string): string {
   return createHmac("sha256", getOrderTokenSecret())

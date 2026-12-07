@@ -6,6 +6,7 @@ export {
   type OrderDoc,
   type OrderItemCustomizationDoc,
   type OrderItemDoc,
+  type OrderReceiptHistoryDoc,
   type OrderStatus,
   type OrderStatusHistoryDoc,
   type PaymentMethod,
@@ -16,5 +17,6 @@ export {
   type ProductVariantGroupDoc,
   type ProductVariantValueDoc,
 } from "./Product";
+export { RateLimitModel, type RateLimitDoc } from "./RateLimit";
 export { SettingsModel, type SettingsDoc } from "./Settings";
 export { ShippingZoneModel, type ShippingZoneDoc } from "./ShippingZone";

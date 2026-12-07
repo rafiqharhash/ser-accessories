@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@/lib/api";
 import { reorderAdminBanners } from "@/lib/admin/banners-service";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { reorderBannersSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
     const banners = await reorderAdminBanners(parsed.data.orderedIds, auth.admin);
     return jsonOk({ banners }, 200, NO_STORE);
   } catch (error) {
-    console.error("POST /api/admin/banners/reorder failed:", error);
+    logError("POST /api/admin/banners/reorder", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

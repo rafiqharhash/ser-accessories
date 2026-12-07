@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { getPublicSettings } from "@/lib/data/settings";
+import { logError } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -9,7 +10,7 @@ export async function GET() {
     }
     return jsonOk(settings);
   } catch (error) {
-    console.error("GET /api/settings/public failed:", error);
+    logError("GET /api/settings/public", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500);
   }
 }

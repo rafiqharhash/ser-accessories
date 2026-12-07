@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { listProducts } from "@/lib/data/products";
+import { logError } from "@/lib/logger";
 
 const querySchema = z
   .object({
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
     });
     return jsonOk(products);
   } catch (error) {
-    console.error("GET /api/products failed:", error);
+    logError("GET /api/products", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500);
   }
 }

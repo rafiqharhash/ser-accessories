@@ -80,6 +80,14 @@ export interface AdminOrderDetailDTO {
     url?: string;
     mediaUnavailable?: boolean;
   };
+  receiptHistory: Array<{
+    isPdf: boolean;
+    url?: string;
+    mediaUnavailable?: boolean;
+    uploadedAt: string;
+    replacedAt: string;
+    rejectionReason?: string;
+  }>;
   items: AdminOrderItemDTO[];
   subtotal: number;
   shippingFee: number;
@@ -398,9 +406,24 @@ export async function getAdminOrderDetail(
   const doc = await OrderModel.findById(orderId).lean<OrderDoc | null>().exec();
   if (!doc) return null;
 
-  const receiptResult = doc.receiptKey
-    ? await signSafeUrl(doc.receiptKey)
-    : { url: undefined, unavailable: false };
+  const [receiptResult, receiptHistory] = await Promise.all([
+    doc.receiptKey
+      ? signSafeUrl(doc.receiptKey)
+      : Promise.resolve({ url: undefined, unavailable: false }),
+    Promise.all(
+      [...(doc.receiptHistory ?? [])].reverse().map(async (entry) => {
+        const signed = await signSafeUrl(entry.key);
+        return {
+          isPdf: entry.key.toLowerCase().endsWith(".pdf"),
+          url: signed.url,
+          mediaUnavailable: signed.unavailable,
+          uploadedAt: new Date(entry.uploadedAt).toISOString(),
+          replacedAt: new Date(entry.replacedAt).toISOString(),
+          ...(entry.rejectionReason ? { rejectionReason: entry.rejectionReason } : {}),
+        };
+      }),
+    ),
+  ]);
 
   const items: AdminOrderItemDTO[] = await Promise.all(
     (doc.items ?? []).map(async (item, index) => {
@@ -482,6 +505,7 @@ export async function getAdminOrderDetail(
       url: receiptResult.url,
       mediaUnavailable: receiptResult.unavailable,
     },
+    receiptHistory,
     items,
     subtotal: doc.subtotal,
     shippingFee: doc.shippingFee,
@@ -574,6 +598,14 @@ export async function transitionAdminOrderStatus(params: {
     });
   } else {
     const setFields: Record<string, unknown> = { status: params.toStatus };
+    const unsetFields: Record<string, 1> = {};
+
+    if (current.status === "payment_review" && params.toStatus === "pending_payment") {
+      setFields.paymentRejectionReason = params.reason?.trim();
+    } else {
+      unsetFields.paymentRejectionReason = 1;
+    }
+
     if (params.toStatus === "shipped" && (params.courier || params.trackingNumber)) {
       setFields.tracking = {
         ...(params.courier ? { courier: params.courier } : {}),
@@ -593,6 +625,7 @@ export async function transitionAdminOrderStatus(params: {
       },
       {
         $set: setFields,
+        ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
         $inc: { version: 1 },
         $push: {
           statusHistory: {

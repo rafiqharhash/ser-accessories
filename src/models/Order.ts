@@ -55,6 +55,13 @@ export interface OrderTrackingDoc {
   shippedAt?: Date;
 }
 
+export interface OrderReceiptHistoryDoc {
+  key: string;
+  uploadedAt: Date;
+  replacedAt: Date;
+  rejectionReason?: string;
+}
+
 export interface OrderDoc {
   _id: Types.ObjectId;
   orderNumber: string;
@@ -73,6 +80,8 @@ export interface OrderDoc {
   total: number;
   paymentMethod: PaymentMethod;
   receiptKey?: string;
+  receiptHistory?: OrderReceiptHistoryDoc[];
+  paymentRejectionReason?: string;
   couponCode?: string;
   idempotencyKey?: string;
   stockRestored: boolean;
@@ -175,6 +184,16 @@ const trackingSchema = new Schema<OrderTrackingDoc>(
   { _id: false },
 );
 
+const receiptHistorySchema = new Schema<OrderReceiptHistoryDoc>(
+  {
+    key: { type: String, required: true, trim: true },
+    uploadedAt: { type: Date, required: true },
+    replacedAt: { type: Date, required: true },
+    rejectionReason: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
 const orderSchema = new Schema<OrderDoc>(
   {
     orderNumber: { type: String, required: true, unique: true, trim: true },
@@ -197,6 +216,8 @@ const orderSchema = new Schema<OrderDoc>(
       required: true,
     },
     receiptKey: { type: String, trim: true },
+    receiptHistory: { type: [receiptHistorySchema], default: [] },
+    paymentRejectionReason: { type: String, trim: true },
     couponCode: { type: String, trim: true, uppercase: true },
     idempotencyKey: { type: String, trim: true },
     stockRestored: { type: Boolean, default: false },
@@ -224,6 +245,7 @@ const orderSchema = new Schema<OrderDoc>(
 
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: 1 });
+orderSchema.index({ status: 1, updatedAt: 1 });
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ "customer.phone": 1 });
 orderSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });

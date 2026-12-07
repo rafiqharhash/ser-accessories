@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@/lib/api";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { getAdminOrderDetail } from "@/lib/orders/admin-service";
 import { objectIdSchema } from "@/lib/schemas/admin-orders";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -27,7 +28,7 @@ export async function GET(
 
     return jsonOk({ order }, 200, NO_STORE);
   } catch (error) {
-    console.error("GET /api/admin/orders/[id] failed:", error);
+    logError("GET /api/admin/orders/[id]", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

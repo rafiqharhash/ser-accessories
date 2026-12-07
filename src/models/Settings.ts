@@ -9,6 +9,7 @@ export interface SettingsDoc {
   whatsappNumber: string;
   contactEmail: string;
   freeShippingThreshold?: number;
+  staleOrderExpiryHours?: number;
   storeName?: LocalizedText;
   announcementBar?: LocalizedText;
   version: number;
@@ -38,6 +39,7 @@ const settingsSchema = new Schema<SettingsDoc>(
     whatsappNumber: { type: String, required: true, trim: true },
     contactEmail: { type: String, required: true, trim: true, lowercase: true },
     freeShippingThreshold: { type: Number, min: 0 },
+    staleOrderExpiryHours: { type: Number, min: 1, max: 720, default: 72 },
     storeName: { type: optionalLocalizedTextSchema },
     announcementBar: { type: optionalLocalizedTextSchema },
     version: { type: Number, default: 1, min: 1 },

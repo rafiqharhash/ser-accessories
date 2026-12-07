@@ -9,6 +9,7 @@ import { CouponModel } from "@/models/Coupon";
 import { OrderModel, type OrderDoc } from "@/models/Order";
 import { ProductModel } from "@/models/Product";
 import { SettingsModel, type SettingsDoc } from "@/models/Settings";
+import { logError } from "@/lib/logger";
 import type { LocalizedText } from "@/types/product";
 
 export interface AdminSettingsDTO {
@@ -17,6 +18,7 @@ export interface AdminSettingsDTO {
   whatsappNumber: string;
   contactEmail: string;
   freeShippingThreshold?: number;
+  staleOrderExpiryHours: number;
   storeName: LocalizedText;
   announcementBar: LocalizedText;
   version: number;
@@ -38,6 +40,7 @@ function serializeSettings(doc: SettingsDoc | null): AdminSettingsDTO {
     ...(doc?.freeShippingThreshold !== undefined
       ? { freeShippingThreshold: doc.freeShippingThreshold }
       : {}),
+    staleOrderExpiryHours: doc?.staleOrderExpiryHours ?? 72,
     storeName: {
       ar: doc?.storeName?.ar ?? "",
       en: doc?.storeName?.en ?? "",
@@ -80,6 +83,7 @@ export async function updateAdminSettings(
     vodafoneCashNumber: input.vodafoneCashNumber,
     whatsappNumber: normalizedWhatsapp,
     contactEmail: input.contactEmail.toLowerCase(),
+    staleOrderExpiryHours: input.staleOrderExpiryHours ?? 72,
     storeName: {
       ar: input.storeName?.ar ?? "",
       en: input.storeName?.en ?? "",
@@ -169,6 +173,9 @@ export async function resetTestOrdersAndRestoreStock(): Promise<{
 
       for (const order of orders) {
         if (order.receiptKey) s3Keys.push(order.receiptKey);
+        for (const oldReceipt of order.receiptHistory ?? []) {
+          if (oldReceipt.key) s3Keys.push(oldReceipt.key);
+        }
         for (const item of order.items ?? []) {
           if (item.customization?.type === "photo" && item.customization.photoKey) {
             s3Keys.push(item.customization.photoKey);
@@ -230,7 +237,7 @@ export async function resetTestOrdersAndRestoreStock(): Promise<{
     try {
       deletedS3Objects = await deleteS3Objects(s3Keys);
     } catch (error) {
-      console.error("Failed to delete some S3 test objects:", error);
+      logError("Failed to delete some S3 test objects:", error);
     }
   }
 

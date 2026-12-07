@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@/lib/api";
 import { bulkUpdateShippingFee } from "@/lib/admin/shipping-service";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { bulkShippingFeeSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
     });
     return jsonOk({ zones }, 200, NO_STORE);
   } catch (error) {
-    console.error("POST /api/admin/shipping/bulk failed:", error);
+    logError("POST /api/admin/shipping/bulk", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

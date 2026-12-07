@@ -128,11 +128,38 @@ export const trackOrderSchema = z.object({
     }),
 });
 
+export const reuploadReceiptSchema = z
+  .object({
+    receiptKey: z
+      .string()
+      .trim()
+      .refine((key) => isValidS3KeyForPurpose(key, "receipt"), {
+        message: "INVALID_RECEIPT_KEY",
+      }),
+    token: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v === "" ? undefined : v)),
+    phone: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v ? normalizeEgyptianPhone(v) : undefined))
+      .refine((v) => !v || EGYPT_PHONE_REGEX.test(v), {
+        message: "INVALID_PHONE",
+      }),
+  })
+  .refine((data) => Boolean(data.token || data.phone), {
+    message: "AUTH_REQUIRED",
+  });
+
 export type CustomerInput = z.infer<typeof customerSchema>;
 export type CheckoutItemInput = z.infer<typeof checkoutItemSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type CouponValidateInput = z.infer<typeof couponValidateSchema>;
 export type TrackOrderInput = z.infer<typeof trackOrderSchema>;
+export type ReuploadReceiptInput = z.infer<typeof reuploadReceiptSchema>;
 
 export function calculateOrderTotals(params: {
   subtotal: number;

@@ -13,6 +13,7 @@ import {
   quickStockSchema,
   updateProductSchema,
 } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -42,7 +43,7 @@ export async function GET(
     }
     return jsonOk({ product }, 200, NO_STORE);
   } catch (error) {
-    console.error("GET /api/admin/products/[id] failed:", error);
+    logError("GET /api/admin/products/[id]", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }
@@ -112,7 +113,7 @@ export async function PATCH(
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("PATCH /api/admin/products/[id] failed:", error);
+    logError("PATCH /api/admin/products/[id]", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }
@@ -137,7 +138,7 @@ export async function DELETE(
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("DELETE /api/admin/products/[id] failed:", error);
+    logError("DELETE /api/admin/products/[id]", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

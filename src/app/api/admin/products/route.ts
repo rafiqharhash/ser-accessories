@@ -7,6 +7,7 @@ import {
   adminProductInputSchema,
   adminProductsQuerySchema,
 } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     const result = await listAdminProducts(parsed.data);
     return jsonOk(result, 200, NO_STORE);
   } catch (error) {
-    console.error("GET /api/admin/products failed:", error);
+    logError("GET /api/admin/products", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }
@@ -64,7 +65,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("POST /api/admin/products failed:", error);
+    logError("POST /api/admin/products", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

@@ -102,6 +102,20 @@ function buildVariantGroups(
 async function seed(): Promise<void> {
   const adminEmail = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_SEED_PASSWORD;
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (isProduction) {
+    if (
+      !adminPassword ||
+      adminPassword.length < 12 ||
+      adminPassword === "change-this-strong-password"
+    ) {
+      console.error(
+        "Refusing to seed in production: ADMIN_SEED_PASSWORD must be set explicitly and be at least 12 characters (non-placeholder).",
+      );
+      process.exit(1);
+    }
+  }
 
   if (!adminEmail || !adminPassword || adminPassword.length < 8) {
     console.error(
@@ -209,7 +223,8 @@ async function seed(): Promise<void> {
 
 seed()
   .catch((error) => {
-    console.error("Seed failed:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("Seed failed:", message);
     process.exitCode = 1;
   })
   .finally(async () => {

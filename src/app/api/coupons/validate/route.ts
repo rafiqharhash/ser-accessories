@@ -4,41 +4,48 @@ import { connectDB } from "@/lib/db";
 import { evaluateCoupon } from "@/lib/orders/coupon";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { couponValidateSchema } from "@/lib/schemas/checkout";
+import { logError } from "@/lib/logger";
 
 const COUPON_LIMIT = 20;
 const COUPON_WINDOW_MS = 10 * 60 * 1000;
 
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  const limit = checkRateLimit("coupon-validate", ip, COUPON_LIMIT, COUPON_WINDOW_MS);
-  if (!limit.allowed) {
-    return jsonError(
-      "RATE_LIMITED",
-      "Too many coupon checks. Please wait a moment.",
-      429,
-      undefined,
-      { "Retry-After": String(limit.retryAfterSeconds) },
-    );
-  }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError("INVALID_JSON", "Invalid request body", 400);
-  }
-
-  const parsed = couponValidateSchema.safeParse(body);
-  if (!parsed.success) {
-    return jsonError(
-      "VALIDATION_ERROR",
-      "Invalid coupon payload",
-      400,
-      parsed.error.flatten().fieldErrors,
-    );
-  }
 
   try {
+    const limit = await checkRateLimit(
+      "coupon-validate",
+      ip,
+      COUPON_LIMIT,
+      COUPON_WINDOW_MS,
+    );
+    if (!limit.allowed) {
+      return jsonError(
+        "RATE_LIMITED",
+        "Too many coupon checks. Please wait a moment.",
+        429,
+        undefined,
+        { "Retry-After": String(limit.retryAfterSeconds) },
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonError("INVALID_JSON", "Invalid request body", 400);
+    }
+
+    const parsed = couponValidateSchema.safeParse(body);
+    if (!parsed.success) {
+      return jsonError(
+        "VALIDATION_ERROR",
+        "Invalid coupon payload",
+        400,
+        parsed.error.flatten().fieldErrors,
+      );
+    }
+
     await connectDB();
     const result = await evaluateCoupon(parsed.data.code, parsed.data.subtotal);
     if (!result.ok) {
@@ -52,7 +59,7 @@ export async function POST(request: NextRequest) {
       discount: result.discount,
     });
   } catch (error) {
-    console.error("POST /api/coupons/validate failed:", error);
+    logError("POST /api/coupons/validate", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500);
   }
 }

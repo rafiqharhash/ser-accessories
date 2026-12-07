@@ -246,6 +246,7 @@ export const settingsUpdateSchema = z.object({
     .refine((v) => EGYPT_PHONE_REGEX.test(v), "INVALID_PHONE"),
   contactEmail: z.string().trim().email().max(254),
   freeShippingThreshold: z.number().finite().min(0).nullable().optional(),
+  staleOrderExpiryHours: z.number().int().min(1).max(720).default(72),
   storeName: localizedOptionalSchema.optional(),
   announcementBar: localizedOptionalSchema.optional(),
   version: z.number().int().min(1),

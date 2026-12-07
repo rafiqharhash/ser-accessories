@@ -63,13 +63,34 @@ export interface PublicOrderDTO {
   discount: number;
   total: number;
   couponCode?: string;
+  rejectionReason?: string;
   tracking?: {
     courier?: string;
     trackingNumber?: string;
   };
 }
 
+function resolvePublicRejectionReason(doc: OrderDoc): string | undefined {
+  if (doc.status !== "pending_payment") return undefined;
+  if (doc.paymentRejectionReason?.trim()) {
+    return doc.paymentRejectionReason.trim();
+  }
+  const history = doc.statusHistory ?? [];
+  for (let i = history.length - 1; i >= 0; i--) {
+    const entry = history[i];
+    if (
+      entry.fromStatus === "payment_review" &&
+      entry.status === "pending_payment" &&
+      entry.note?.trim()
+    ) {
+      return entry.note.trim();
+    }
+  }
+  return undefined;
+}
+
 export function serializePublicOrder(doc: OrderDoc): PublicOrderDTO {
+  const rejectionReason = resolvePublicRejectionReason(doc);
   return {
     orderNumber: doc.orderNumber,
     status: doc.status,
@@ -116,6 +137,7 @@ export function serializePublicOrder(doc: OrderDoc): PublicOrderDTO {
     discount: doc.discount,
     total: doc.total,
     ...(doc.couponCode ? { couponCode: doc.couponCode } : {}),
+    ...(rejectionReason ? { rejectionReason } : {}),
     ...(doc.tracking?.courier || doc.tracking?.trackingNumber
       ? {
           tracking: {
@@ -734,4 +756,109 @@ export async function trackPublicOrder(
     .exec();
 
   return doc ? serializePublicOrder(doc) : null;
+}
+
+export async function reuploadOrderReceipt(params: {
+  orderNumber: string;
+  receiptKey: string;
+  token?: string;
+  phone?: string;
+}): Promise<PublicOrderDTO> {
+  const normalizedNumber = params.orderNumber.trim().toUpperCase();
+  if (!normalizedNumber) {
+    throw new OrderError("ORDER_NOT_FOUND", 404);
+  }
+
+  const tokenOk = verifyOrderToken(normalizedNumber, params.token);
+  const normalizedPhone = params.phone ? normalizeEgyptianPhone(params.phone) : undefined;
+
+  if (!tokenOk && !normalizedPhone) {
+    throw new OrderError("UNAUTHORIZED", 401);
+  }
+
+  await connectDB();
+
+  const doc = await OrderModel.findOne({ orderNumber: normalizedNumber })
+    .lean<OrderDoc | null>()
+    .exec();
+
+  if (!doc) {
+    throw new OrderError("ORDER_NOT_FOUND", 404);
+  }
+
+  if (!tokenOk && doc.customer.phone !== normalizedPhone) {
+    // Do not leak order existence on phone mismatch.
+    throw new OrderError("ORDER_NOT_FOUND", 404);
+  }
+
+  if (doc.status !== "pending_payment") {
+    throw new OrderError("ORDER_NOT_AWAITING_PAYMENT", 409);
+  }
+
+  if (doc.receiptKey && doc.receiptKey === params.receiptKey) {
+    throw new OrderError("SAME_RECEIPT_KEY", 400);
+  }
+
+  const receiptCheck = await verifyS3Object(params.receiptKey, "receipt");
+  if (!receiptCheck.ok) {
+    throw new OrderError("RECEIPT_INVALID", 400, { reason: receiptCheck.reason });
+  }
+
+  const now = new Date();
+  const currentVersion = doc.version ?? 1;
+  const previousHistory = doc.receiptHistory ?? [];
+  const lastReplacedAt =
+    previousHistory.length > 0
+      ? previousHistory[previousHistory.length - 1].replacedAt
+      : doc.createdAt;
+  const rejectionReason = resolvePublicRejectionReason(doc);
+
+  const updateOps: Record<string, unknown> = {
+    $set: {
+      receiptKey: params.receiptKey,
+      status: "payment_review",
+    },
+    $unset: { paymentRejectionReason: 1 },
+    $inc: { version: 1 },
+    $push: {
+      statusHistory: {
+        fromStatus: "pending_payment",
+        status: "payment_review",
+        changedBy: "customer",
+        changedByName: "Customer",
+        changedAt: now,
+      },
+      ...(doc.receiptKey
+        ? {
+            receiptHistory: {
+              key: doc.receiptKey,
+              uploadedAt: lastReplacedAt,
+              replacedAt: now,
+              ...(rejectionReason ? { rejectionReason } : {}),
+            },
+          }
+        : {}),
+    },
+  };
+
+  const updated = await OrderModel.findOneAndUpdate(
+    {
+      _id: doc._id,
+      status: "pending_payment",
+      $or: [
+        { version: currentVersion },
+        ...(currentVersion === 1 ? [{ version: { $exists: false } }] : []),
+      ],
+    },
+    updateOps,
+    { new: true },
+  )
+    .lean<OrderDoc | null>()
+    .exec();
+
+  if (!updated) {
+    throw new OrderError("VERSION_CONFLICT", 409);
+  }
+
+  return serializePublicOrder(updated);
 }

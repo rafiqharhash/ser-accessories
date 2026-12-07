@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { getMongoUri } from "@/lib/env";
 
 type MongooseCache = {
   conn: typeof mongoose | null;
@@ -17,19 +18,32 @@ const cache: MongooseCache = (globalWithMongoose._mongoose ??= {
 });
 
 export async function connectDB(): Promise<typeof mongoose> {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error("MONGODB_URI is not defined. See .env.example.");
+  const uri = getMongoUri();
+
+  if (cache.conn) {
+    // Discard stale/disconnected cached connections across serverless freezes.
+    if (cache.conn.connection.readyState === 1) {
+      return cache.conn;
+    }
+    cache.conn = null;
+    cache.promise = null;
   }
 
-  if (cache.conn) return cache.conn;
-
-  cache.promise ??= mongoose.connect(uri, { bufferCommands: false });
+  cache.promise ??= mongoose.connect(uri, {
+    bufferCommands: false,
+    maxPoolSize: 10,
+    minPoolSize: 0,
+    maxIdleTimeMS: 30_000,
+    serverSelectionTimeoutMS: 5_000,
+    socketTimeoutMS: 20_000,
+    connectTimeoutMS: 10_000,
+  });
 
   try {
     cache.conn = await cache.promise;
   } catch (error) {
     cache.promise = null;
+    cache.conn = null;
     throw error;
   }
 

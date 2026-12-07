@@ -4,6 +4,7 @@ import { deleteAdminCoupon, updateAdminCoupon } from "@/lib/admin/coupons-servic
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { OrderError } from "@/lib/orders/service";
 import { objectIdSchema, updateCouponSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -45,7 +46,7 @@ export async function PATCH(
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("PATCH /api/admin/coupons/[id] failed:", error);
+    logError("PATCH /api/admin/coupons/[id]", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }
@@ -70,7 +71,7 @@ export async function DELETE(
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("DELETE /api/admin/coupons/[id] failed:", error);
+    logError("DELETE /api/admin/coupons/[id]", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

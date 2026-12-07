@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { getAuthSecret } from "@/lib/env";
 
 export const ADMIN_COOKIE_NAME = "ser_admin_session";
 export const ADMIN_SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days in seconds
@@ -13,11 +14,7 @@ export interface AdminSession {
 }
 
 function getSecretBytes(): Uint8Array {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret || secret.length < 16) {
-    throw new Error("AUTH_SECRET is not configured (minimum 16 characters).");
-  }
-  return new TextEncoder().encode(secret);
+  return new TextEncoder().encode(getAuthSecret());
 }
 
 export async function signAdminToken(session: AdminSession): Promise<string> {

@@ -3,6 +3,7 @@ import { jsonError } from "@/lib/api";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { exportAdminOrdersCsv } from "@/lib/orders/admin-service";
 import { adminOrdersQuerySchema } from "@/lib/schemas/admin-orders";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("GET /api/admin/orders/export failed:", error);
+    logError("GET /api/admin/orders/export", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

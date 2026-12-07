@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { getProductBySlug } from "@/lib/data/products";
+import { logError } from "@/lib/logger";
 
 const paramsSchema = z.object({
   slug: z
@@ -35,7 +36,7 @@ export async function GET(
     }
     return jsonOk(product);
   } catch (error) {
-    console.error("GET /api/products/[slug] failed:", error);
+    logError("GET /api/products/[slug]", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500);
   }
 }

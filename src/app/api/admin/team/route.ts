@@ -4,6 +4,7 @@ import { createStaffMember, listAdminTeam } from "@/lib/admin/team-service";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
 import { OrderError } from "@/lib/orders/service";
 import { createStaffSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -15,7 +16,7 @@ export async function GET() {
     const members = await listAdminTeam();
     return jsonOk({ members }, 200, NO_STORE);
   } catch (error) {
-    console.error("GET /api/admin/team failed:", error);
+    logError("GET /api/admin/team", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
-    console.error("POST /api/admin/team failed:", error);
+    logError("POST /api/admin/team", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

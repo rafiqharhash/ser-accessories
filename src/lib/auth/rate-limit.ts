@@ -1,66 +1,81 @@
-import type { NextRequest } from "next/server";
+import { connectDB } from "@/lib/db";
+import { RateLimitModel, type RateLimitDoc } from "@/models/RateLimit";
+
+export { getClientIp } from "@/lib/rate-limit";
 
 const MAX_ATTEMPTS = 5;
-const WINDOW_MS = 15 * 60 * 1000;
+const COOLDOWN_MS = 15 * 60 * 1000;
+const KEY_PREFIX = "admin-login-lock:";
 
-interface AttemptRecord {
-  count: number;
-  resetAt: number;
+function lockKey(key: string): string {
+  return `${KEY_PREFIX}${key}`;
 }
 
-const attempts = new Map<string, AttemptRecord>();
-
-function pruneExpired(now: number): void {
-  for (const [key, record] of attempts.entries()) {
-    if (record.resetAt <= now) {
-      attempts.delete(key);
-    }
-  }
-}
-
-export function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
-
-export function checkLoginRateLimit(key: string): {
+export async function checkLoginRateLimit(key: string): Promise<{
   allowed: boolean;
   retryAfterSeconds: number;
-} {
-  const now = Date.now();
-  pruneExpired(now);
+}> {
+  await connectDB();
 
-  const record = attempts.get(key);
-  if (!record || record.resetAt <= now) {
+  const now = Date.now();
+  const record = await RateLimitModel.findOne({
+    key: lockKey(key),
+    expiresAt: { $gt: new Date(now) },
+  })
+    .lean<RateLimitDoc | null>()
+    .exec();
+
+  if (!record || record.count < MAX_ATTEMPTS) {
     return { allowed: true, retryAfterSeconds: 0 };
   }
 
-  if (record.count >= MAX_ATTEMPTS) {
-    return {
-      allowed: false,
-      retryAfterSeconds: Math.max(1, Math.ceil((record.resetAt - now) / 1000)),
-    };
-  }
-
-  return { allowed: true, retryAfterSeconds: 0 };
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((new Date(record.expiresAt).getTime() - now) / 1000),
+  );
+  return { allowed: false, retryAfterSeconds };
 }
 
-export function recordFailedLogin(key: string): void {
+export async function recordFailedLogin(key: string): Promise<void> {
+  await connectDB();
+
   const now = Date.now();
-  const existing = attempts.get(key);
+  const fullKey = lockKey(key);
+  const nextExpiry = new Date(now + COOLDOWN_MS);
 
-  if (!existing || existing.resetAt <= now) {
-    attempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return;
+  // Clear expired record first so old failure counts do not carry past cooldown.
+  await RateLimitModel.deleteOne({
+    key: fullKey,
+    expiresAt: { $lte: new Date(now) },
+  }).exec();
+
+  try {
+    await RateLimitModel.findOneAndUpdate(
+      { key: fullKey },
+      {
+        $inc: { count: 1 },
+        $set: { expiresAt: nextExpiry },
+      },
+      { upsert: true, new: true },
+    ).exec();
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: number }).code === 11000
+    ) {
+      await RateLimitModel.updateOne(
+        { key: fullKey },
+        { $inc: { count: 1 }, $set: { expiresAt: nextExpiry } },
+      ).exec();
+      return;
+    }
+    throw error;
   }
-
-  existing.count += 1;
 }
 
-export function clearLoginRateLimit(key: string): void {
-  attempts.delete(key);
+export async function clearLoginRateLimit(key: string): Promise<void> {
+  await connectDB();
+  await RateLimitModel.deleteOne({ key: lockKey(key) }).exec();
 }
