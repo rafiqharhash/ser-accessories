@@ -1,27 +1,56 @@
 import type { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db";
+import { getTrustedProxyHops } from "@/lib/env";
+import { logWarn } from "@/lib/logger";
 import { RateLimitModel, type RateLimitDoc } from "@/models/RateLimit";
+
+const globalForRateLimit = globalThis as typeof globalThis & {
+  _loggedXffWarning?: boolean;
+};
 
 function sanitizeIp(raw: string): string {
   return raw.replace(/[^0-9a-fA-F:.]/g, "").slice(0, 64);
 }
 
 /**
- * Extracts the first hop from `x-forwarded-for` (or `x-real-ip` fallback).
- * Safe behind trusted reverse proxies/CDNs (e.g. CloudFront/Amplify); NEVER
- * trust this value for anything other than rate limiting.
+ * Extracts the client IP safely from the right side of `x-forwarded-for`,
+ * stepping `TRUSTED_PROXY_HOPS` positions from the end (the entry appended
+ * by our own proxy/CDN). Never trusts client-spoofed left-most entries in
+ * production, and NEVER uses the IP for anything beyond rate limiting.
  */
 export function getClientIp(request: NextRequest): string {
+  const hops = getTrustedProxyHops();
+  const isProd = process.env.NODE_ENV === "production";
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstHop = forwarded.split(",")[0]?.trim();
-    const cleaned = firstHop ? sanitizeIp(firstHop) : "";
+
+  const entries = forwarded
+    ? forwarded
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean)
+    : [];
+
+  if (entries.length >= hops) {
+    const trustedEntry = entries[entries.length - hops];
+    const cleaned = trustedEntry ? sanitizeIp(trustedEntry) : "";
     if (cleaned) return cleaned;
   }
 
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  const cleanedReal = realIp ? sanitizeIp(realIp) : "";
-  return cleanedReal || "unknown";
+  if (!isProd) {
+    const devFallback = entries[0] ? sanitizeIp(entries[0]) : "";
+    return devFallback || "127.0.0.1";
+  }
+
+  if (!globalForRateLimit._loggedXffWarning) {
+    globalForRateLimit._loggedXffWarning = true;
+    logWarn("getClientIp", {
+      reason: "missing_or_short_xff",
+      hopCount: entries.length,
+      trustedProxyHops: hops,
+    });
+  }
+
+  return "unknown";
 }
 
 function isDuplicateKeyError(error: unknown): boolean {

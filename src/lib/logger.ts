@@ -70,3 +70,14 @@ export function logInfo(context: string, meta?: Record<string, LogMetaValue>): v
     }),
   );
 }
+
+export function logWarn(context: string, meta?: Record<string, LogMetaValue>): void {
+  console.warn(
+    JSON.stringify({
+      level: "warn",
+      context,
+      ...(meta ? { meta: sanitizeMeta(meta) } : {}),
+      ts: new Date().toISOString(),
+    }),
+  );
+}

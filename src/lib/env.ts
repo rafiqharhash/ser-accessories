@@ -35,7 +35,15 @@ const envSchema = z
       .trim()
       .optional()
       .transform((v) => (v === "" ? undefined : v)),
+    TRUSTED_PROXY_HOPS: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (!v ? 1 : Number(v)))
+      .pipe(z.number().int().min(1).max(10)),
     ALLOW_TEST_DATA_RESET: z.enum(["true", "false", ""]).optional(),
+    ALLOW_DIAGNOSTICS: z.enum(["true", "false", ""]).optional(),
+    ALLOW_PROD_DIAGNOSTICS: z.enum(["true", "false", ""]).optional(),
   })
   .superRefine((data, ctx) => {
     const isProd = data.NODE_ENV === "production";
@@ -78,6 +86,15 @@ const envSchema = z
           code: "custom",
           path: ["ALLOW_TEST_DATA_RESET"],
           message: "ALLOW_TEST_DATA_RESET must be false or unset in production.",
+        });
+      }
+
+      if (data.ALLOW_DIAGNOSTICS === "true" && data.ALLOW_PROD_DIAGNOSTICS !== "true") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["ALLOW_DIAGNOSTICS"],
+          message:
+            "ALLOW_DIAGNOSTICS cannot be true in production unless ALLOW_PROD_DIAGNOSTICS=true is also set explicitly.",
         });
       }
     } else if (data.CRON_SECRET && data.CRON_SECRET.length < 16) {
@@ -124,7 +141,10 @@ export function validateEnv(): ValidatedEnv {
     AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     CRON_SECRET: process.env.CRON_SECRET,
+    TRUSTED_PROXY_HOPS: process.env.TRUSTED_PROXY_HOPS,
     ALLOW_TEST_DATA_RESET: process.env.ALLOW_TEST_DATA_RESET,
+    ALLOW_DIAGNOSTICS: process.env.ALLOW_DIAGNOSTICS,
+    ALLOW_PROD_DIAGNOSTICS: process.env.ALLOW_PROD_DIAGNOSTICS,
   });
 
   if (!parsed.success) {
@@ -208,4 +228,22 @@ export function getSiteUrlString(): string {
     return raw.replace(/\/+$/, "");
   }
   return "http://localhost:3000";
+}
+
+export function getTrustedProxyHops(): number {
+  const raw = process.env.TRUSTED_PROXY_HOPS?.trim();
+  if (!raw) return 1;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1) return 1;
+  return Math.min(10, parsed);
+}
+
+export function isDiagnosticsEnabled(): boolean {
+  if (process.env.ALLOW_DIAGNOSTICS !== "true") {
+    return false;
+  }
+  if (process.env.NODE_ENV === "production") {
+    return process.env.ALLOW_PROD_DIAGNOSTICS === "true";
+  }
+  return true;
 }
