@@ -79,8 +79,8 @@ export function ReceiptUploader({ receiptKey, onChange, error }: ReceiptUploader
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-sm tracking-wide text-gold-light">{t("receiptLabel")}</p>
-        <p className="mt-1 text-xs text-muted">{t("receiptHint")}</p>
+        <p className="type-label text-gold-light">{t("receiptLabel")}</p>
+        <p className="mt-1 text-small text-muted">{t("receiptHint")}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -118,7 +118,7 @@ export function ReceiptUploader({ receiptKey, onChange, error }: ReceiptUploader
 
       {uploading && progress !== null && (
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-gold-light">
+          <div className="flex items-center justify-between text-small text-gold-light">
             <span>{t("uploading", { percent: progress })}</span>
           </div>
           <div

@@ -25,10 +25,10 @@ export function CategoryTiles() {
   return (
     <section className="mx-auto max-w-6xl px-6 py-24" aria-labelledby="categories-title">
       <div className="mb-12 text-center">
-        <h2 id="categories-title" className="mb-3 text-3xl text-gold sm:text-4xl">
+        <h2 id="categories-title" className="mb-3 text-section font-bold text-gold">
           {t("title")}
         </h2>
-        <p className="text-cream/70">{t("subtitle")}</p>
+        <p className="text-cream/85">{t("subtitle")}</p>
       </div>
       <ul className="grid gap-6 md:grid-cols-2">
         {tiles.map((tile) => (
@@ -46,9 +46,11 @@ export function CategoryTiles() {
               />
               <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/40 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-                <h3 className="mb-2 text-3xl text-gold-light">{tile.title}</h3>
-                <p className="mb-4 max-w-sm text-cream/80">{tile.text}</p>
-                <span className="inline-flex items-center gap-2 text-sm tracking-widest text-gold">
+                <h3 className="mb-2 text-2xl font-bold text-gold-light sm:text-3xl">
+                  {tile.title}
+                </h3>
+                <p className="mb-4 max-w-sm text-cream/90">{tile.text}</p>
+                <span className="inline-flex items-center gap-2 type-eyebrow text-gold">
                   {t("explore")}
                   <span
                     aria-hidden="true"

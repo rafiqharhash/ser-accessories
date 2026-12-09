@@ -34,10 +34,10 @@ export function TrustStrip() {
               {icons[item.key]}
             </svg>
             <div>
-              <h2 className="mb-1 text-base tracking-wide text-gold-light">
+              <h2 className="mb-1 text-product font-semibold text-gold-light ltr:tracking-[0.04em] rtl:font-bold">
                 {item.title}
               </h2>
-              <p className="text-sm text-cream/70">{item.text}</p>
+              <p className="text-small text-cream/80">{item.text}</p>
             </div>
           </li>
         ))}

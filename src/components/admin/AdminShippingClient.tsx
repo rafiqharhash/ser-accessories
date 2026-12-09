@@ -122,8 +122,8 @@ export function AdminShippingClient({
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header>
-        <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-        <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
+        <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="text-section font-bold">{t("title")}</h1>
         <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
       </header>
 
@@ -140,7 +140,7 @@ export function AdminShippingClient({
               {t("selectAll")}
             </label>
             {selectedIds.size > 0 && (
-              <span className="text-xs text-gold-light">
+              <span className="text-small text-gold-light">
                 {t("selectedCount", { count: selectedIds.size })}
               </span>
             )}
@@ -170,7 +170,7 @@ export function AdminShippingClient({
 
       <div className="overflow-x-auto border border-gold/25 bg-charcoal">
         <table className="w-full text-start text-sm">
-          <thead className="border-b border-gold/25 bg-ink/60 text-xs text-gold-light">
+          <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
             <tr>
               <th className="w-10 px-4 py-3 text-start">
                 <span className="sr-only">{t("selectAll")}</span>

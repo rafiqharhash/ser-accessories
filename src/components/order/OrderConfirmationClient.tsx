@@ -36,14 +36,14 @@ export function OrderConfirmationClient({
   return (
     <div className="mx-auto max-w-3xl px-6 py-14">
       <header className="mb-10 space-y-4 border border-gold/30 bg-charcoal p-6 sm:p-8">
-        <p className="text-sm tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-        <h1 className="text-3xl sm:text-4xl">
+        <p className="type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="text-section font-bold">
           {t("title", { name: order.customerName })}
         </h1>
         <p className="text-cream/85">
           {t("subtitle", { orderNumber: order.orderNumber })}
         </p>
-        <p className="text-sm text-gold-light">{t("verificationNotice")}</p>
+        <p className="text-small text-gold-light">{t("verificationNotice")}</p>
 
         <div className="flex flex-wrap gap-3 pt-2">
           {whatsappUrl && (

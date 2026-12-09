@@ -14,11 +14,11 @@ export function LensStory() {
           <LensPreview text={t("sample")} alt={tp("previewAlt")} className="max-w-md" />
         </div>
         <div>
-          <p className="mb-4 text-sm tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-          <h2 id="lens-title" className="mb-5 text-3xl sm:text-4xl">
+          <p className="mb-4 type-eyebrow text-gold">{t("eyebrow")}</p>
+          <h2 id="lens-title" className="mb-5 text-section font-bold">
             {t("title")}
           </h2>
-          <p className="mb-6 text-cream/75">{t("text")}</p>
+          <p className="mb-6 text-cream/85">{t("text")}</p>
           <ul className="mb-8 space-y-3">
             {points.map((point) => (
               <li key={point} className="flex items-start gap-3 text-cream/90">

@@ -30,9 +30,7 @@ export function FilterPanel({
   return (
     <div className={cn("space-y-8", className)}>
       <fieldset>
-        <legend className="mb-3 text-sm tracking-wide text-gold-light">
-          {t("category")}
-        </legend>
+        <legend className="mb-3 type-label text-gold-light">{t("category")}</legend>
         <div className="flex flex-wrap gap-2">
           {categories.map((category) => {
             const active = filters.category === category;
@@ -57,9 +55,7 @@ export function FilterPanel({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 text-sm tracking-wide text-gold-light">
-          {t("price")}
-        </legend>
+        <legend className="mb-3 type-label text-gold-light">{t("price")}</legend>
         <div className="grid grid-cols-2 gap-3">
           <Input
             id={`${idPrefix}-min`}

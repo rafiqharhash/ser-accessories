@@ -37,7 +37,7 @@ export function OrderTimeline({ status, statusHistory }: OrderTimelineProps) {
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant="danger">{t("statuses.cancelled")}</Badge>
           {cancelledAt && (
-            <span className="text-xs text-muted">
+            <span className="text-small text-muted">
               {formatter.format(new Date(cancelledAt))}
             </span>
           )}
@@ -68,14 +68,14 @@ export function OrderTimeline({ status, statusHistory }: OrderTimelineProps) {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span
                 className={cn(
-                  "font-heading text-sm",
+                  "font-heading text-small font-semibold rtl:font-bold",
                   done ? "text-gold-light" : "text-muted",
                 )}
               >
                 {t(`statuses.${step}`)}
               </span>
               {timestamp && (
-                <span className="text-xs text-muted">
+                <span className="text-small text-muted">
                   {formatter.format(new Date(timestamp))}
                 </span>
               )}

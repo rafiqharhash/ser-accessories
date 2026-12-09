@@ -53,7 +53,7 @@ export function MobileNav() {
               <Link
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="block py-3 font-heading tracking-wide text-cream transition-colors duration-300 hover:text-gold"
+                className="block py-3 font-heading text-body font-semibold text-cream transition-colors duration-300 hover:text-gold ltr:tracking-[0.05em] ltr:uppercase rtl:font-bold"
               >
                 {t(item.key)}
               </Link>

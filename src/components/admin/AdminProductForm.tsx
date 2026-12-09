@@ -335,11 +335,13 @@ export function AdminProductForm({ initialProduct }: AdminProductFormProps) {
       <header className="space-y-2">
         <Link
           href="/admin/products"
-          className="text-xs text-gold transition-colors hover:text-gold-light"
+          className="text-small text-gold transition-colors hover:text-gold-light"
         >
           ← {t("backToProducts")}
         </Link>
-        <h1 className="text-3xl">{isEdit ? t("editProduct") : t("newProduct")}</h1>
+        <h1 className="text-section font-bold">
+          {isEdit ? t("editProduct") : t("newProduct")}
+        </h1>
       </header>
 
       {conflictBanner && (
@@ -403,7 +405,7 @@ export function AdminProductForm({ initialProduct }: AdminProductFormProps) {
                   }}
                   required
                 />
-                <p className="mt-1 text-xs text-muted">{tf("slugHint")}</p>
+                <p className="mt-1 text-small text-muted">{tf("slugHint")}</p>
               </div>
               <Select
                 label={tf("category")}
@@ -493,7 +495,7 @@ export function AdminProductForm({ initialProduct }: AdminProductFormProps) {
         <Card>
           <CardHeader>
             <CardTitle>{tf("imagesCard")}</CardTitle>
-            <p className="mt-1 text-xs text-muted">{tf("imagesHint")}</p>
+            <p className="mt-1 text-small text-muted">{tf("imagesHint")}</p>
           </CardHeader>
           <CardBody className="space-y-4 pb-6">
             <div className="flex flex-wrap items-center gap-3">
@@ -519,7 +521,7 @@ export function AdminProductForm({ initialProduct }: AdminProductFormProps) {
                 {tf("uploadImages")}
               </label>
               {uploadProgress !== null && (
-                <span className="text-xs text-gold-light">
+                <span className="text-small text-gold-light">
                   {tf("uploading", { percent: uploadProgress })}
                 </span>
               )}
@@ -632,7 +634,7 @@ export function AdminProductForm({ initialProduct }: AdminProductFormProps) {
               />
             </div>
             {hasVariantStock && (
-              <p className="text-xs text-gold-light">{tf("variantStockNote")}</p>
+              <p className="text-small text-gold-light">{tf("variantStockNote")}</p>
             )}
 
             {variants.map((group, gIdx) => (

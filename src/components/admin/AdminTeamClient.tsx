@@ -154,8 +154,8 @@ export function AdminTeamClient({
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <header>
-        <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-        <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
+        <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="text-section font-bold">{t("title")}</h1>
         <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
       </header>
 
@@ -168,7 +168,7 @@ export function AdminTeamClient({
             {createError && (
               <p
                 role="alert"
-                className="border border-red-400/50 bg-red-400/10 px-3 py-2 text-xs text-red-200"
+                className="border border-red-400/50 bg-red-400/10 px-3 py-2 text-small text-red-200"
               >
                 {createError}
               </p>
@@ -210,7 +210,7 @@ export function AdminTeamClient({
         </CardHeader>
         <CardBody className="overflow-x-auto pb-6">
           <table className="w-full text-start text-sm">
-            <thead className="border-b border-gold/25 text-xs text-gold-light">
+            <thead className="border-b border-gold/25 text-small text-gold-light">
               <tr>
                 <th className="py-3 text-start font-heading">{t("colMember")}</th>
                 <th className="py-3 text-start font-heading">{t("colRole")}</th>
@@ -223,7 +223,7 @@ export function AdminTeamClient({
                 <tr key={member.id}>
                   <td className="py-3">
                     <p className="text-cream">{member.name}</p>
-                    <p dir="ltr" className="text-start text-xs text-muted">
+                    <p dir="ltr" className="text-start text-small text-muted">
                       {member.email}
                     </p>
                   </td>
@@ -244,7 +244,7 @@ export function AdminTeamClient({
                   </td>
                   <td className="py-3 text-end">
                     {member.role === "owner" ? (
-                      <span className="text-xs text-muted">{t("ownerProtected")}</span>
+                      <span className="text-small text-muted">{t("ownerProtected")}</span>
                     ) : (
                       <div className="inline-flex flex-wrap justify-end gap-2">
                         <Button

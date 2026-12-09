@@ -5,8 +5,10 @@ export default function RootNotFound() {
     <html lang="ar" dir="rtl">
       <body className="min-h-dvh bg-[#0A0A0A] text-[#F5EFE0] antialiased">
         <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center px-6 py-24 text-center">
-          <p className="mb-3 text-xs tracking-[0.35em] text-[#C9A24B]">404 · سِـر</p>
-          <h1 className="mb-3 text-3xl font-medium">الصفحة غير موجودة</h1>
+          <p className="mb-3 text-sm font-semibold tracking-[0.06em] text-[#C9A24B]">
+            404 · سِـر
+          </p>
+          <h1 className="mb-3 text-3xl font-bold">الصفحة غير موجودة</h1>
           <h2 className="mb-6 text-xl text-[#E5C77A]" dir="ltr">
             Page not found
           </h2>

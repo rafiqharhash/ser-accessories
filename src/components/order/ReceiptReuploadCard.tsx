@@ -76,7 +76,7 @@ export function ReceiptReuploadCard({
   return (
     <Card className="border-amber-400/50 bg-charcoal">
       <CardHeader className="space-y-2">
-        <p className="text-xs tracking-[0.25em] text-amber-300">{t("eyebrow")}</p>
+        <p className="type-eyebrow text-amber-300">{t("eyebrow")}</p>
         <CardTitle className="text-xl text-cream">{t("title")}</CardTitle>
       </CardHeader>
       <CardBody className="space-y-5 pb-6">

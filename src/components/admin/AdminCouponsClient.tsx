@@ -171,8 +171,8 @@ export function AdminCouponsClient({
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-          <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
+          <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+          <h1 className="text-section font-bold">{t("title")}</h1>
           <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
         </div>
         <Button onClick={openCreate}>{t("newCoupon")}</Button>
@@ -191,7 +191,7 @@ export function AdminCouponsClient({
       ) : (
         <div className="overflow-x-auto border border-gold/25 bg-charcoal">
           <table className="w-full text-start text-sm">
-            <thead className="border-b border-gold/25 bg-ink/60 text-xs text-gold-light">
+            <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
               <tr>
                 <th className="px-4 py-3 text-start font-heading">{t("colCode")}</th>
                 <th className="px-4 py-3 text-start font-heading">{t("colDiscount")}</th>
@@ -225,7 +225,7 @@ export function AdminCouponsClient({
                     {coupon.usedCount} /{" "}
                     {coupon.usageLimit !== undefined ? coupon.usageLimit : t("unlimited")}
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted">
+                  <td className="px-4 py-3 text-small text-muted">
                     {coupon.expiresAt
                       ? dateFmt.format(new Date(coupon.expiresAt))
                       : t("noExpiry")}
@@ -245,7 +245,7 @@ export function AdminCouponsClient({
                         {t("edit")}
                       </Button>
                       {coupon.usedCount > 0 ? (
-                        <span className="self-center text-xs text-muted">
+                        <span className="self-center text-small text-muted">
                           {t("usedDeleteHint")}
                         </span>
                       ) : (
@@ -277,7 +277,7 @@ export function AdminCouponsClient({
           {formError && (
             <p
               role="alert"
-              className="border border-red-400/50 bg-red-400/10 px-3 py-2 text-xs text-red-200"
+              className="border border-red-400/50 bg-red-400/10 px-3 py-2 text-small text-red-200"
             >
               {formError}
             </p>

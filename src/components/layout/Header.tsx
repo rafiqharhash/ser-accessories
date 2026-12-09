@@ -21,7 +21,7 @@ export function Header() {
             priority
             className="size-11 object-contain"
           />
-          <span className="hidden font-heading text-lg tracking-widest text-gold sm:inline">
+          <span className="hidden font-heading text-product font-semibold text-gold sm:inline ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold">
             {t("Brand.name")}
           </span>
         </Link>
@@ -32,7 +32,7 @@ export function Header() {
               <li key={item.key}>
                 <Link
                   href={item.href}
-                  className="group relative py-2 font-heading text-sm tracking-widest text-cream/90 transition-colors duration-300 hover:text-gold"
+                  className="group relative py-2 font-heading text-small font-semibold text-cream/95 transition-colors duration-300 hover:text-gold ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold"
                 >
                   {t(`Nav.${item.key}`)}
                   <span className="absolute inset-x-0 bottom-0 h-px origin-center scale-x-0 bg-gold transition-transform duration-300 group-hover:scale-x-100" />

@@ -199,8 +199,8 @@ export function AdminSettingsClient({
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <header>
-        <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-        <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
+        <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="text-section font-bold">{t("title")}</h1>
         <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
       </header>
 

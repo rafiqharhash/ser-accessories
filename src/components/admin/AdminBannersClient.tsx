@@ -204,8 +204,8 @@ export function AdminBannersClient({
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-          <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
+          <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+          <h1 className="text-section font-bold">{t("title")}</h1>
           <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
         </div>
         <Button onClick={openCreate}>{t("newBanner")}</Button>
@@ -259,7 +259,7 @@ export function AdminBannersClient({
                       </div>
                       {subtitle && <p className="text-sm text-cream/75">{subtitle}</p>}
                       {banner.link && (
-                        <p dir="ltr" className="text-start text-xs text-muted">
+                        <p dir="ltr" className="text-start text-small text-muted">
                           {banner.link}
                         </p>
                       )}
@@ -315,7 +315,7 @@ export function AdminBannersClient({
           {formError && (
             <p
               role="alert"
-              className="border border-red-400/50 bg-red-400/10 px-3 py-2 text-xs text-red-200"
+              className="border border-red-400/50 bg-red-400/10 px-3 py-2 text-small text-red-200"
             >
               {formError}
             </p>
@@ -340,7 +340,7 @@ export function AdminBannersClient({
                 {t("uploadImage")}
               </label>
               {uploadProgress !== null && (
-                <span className="text-xs text-gold-light">
+                <span className="text-small text-gold-light">
                   {t("uploading", { percent: uploadProgress })}
                 </span>
               )}

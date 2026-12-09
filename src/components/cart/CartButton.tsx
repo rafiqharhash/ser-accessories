@@ -35,7 +35,7 @@ export function CartButton() {
 function CountBadge({ count }: { count: number }) {
   const locale = useLocale();
   return (
-    <span className="absolute -end-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs leading-5 text-ink">
+    <span className="absolute -end-0.5 -top-0.5 flex min-w-5.5 items-center justify-center rounded-full bg-gold px-1.5 text-small leading-5 font-bold text-ink">
       {new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en").format(count)}
     </span>
   );

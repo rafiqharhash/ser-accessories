@@ -639,14 +639,22 @@
       "muted": "Muted"
     },
     "type": {
-      "headingEn": "English heading — Cinzel",
-      "bodyEn": "English body — Cormorant Garamond",
-      "headingAr": "Arabic heading — Reem Kufi",
-      "bodyAr": "Arabic body — Noto Naskh Arabic",
+      "headingEn": "English heading — Cinzel (600–700)",
+      "bodyEn": "English body & UI — Inter (400–600 · 17px / 1.7)",
+      "headingAr": "Arabic heading — El Messiri (600–700)",
+      "bodyAr": "Arabic body & UI — Cairo (500–700 · 19px / 1.9)",
       "sampleHeadingEn": "Timeless Elegance",
       "sampleBodyEn": "Each piece is crafted with care, designed to be worn and treasured for years to come.",
       "sampleHeadingAr": "أناقة خالدة",
-      "sampleBodyAr": "كل قطعة مصنوعة بعناية، لتُرتدى وتُحفظ لسنوات طويلة."
+      "sampleBodyAr": "كل قطعة مصنوعة بعناية، لتُرتدى وتُحفظ لسنوات طويلة.",
+      "scaleTitle": "Bilingual Type Scale",
+      "scaleHero": "Hero heading · 44–64px",
+      "scaleSection": "Section heading · 32–44px",
+      "scaleProduct": "Product title · 18–22px",
+      "scalePrice": "Price · 18–22px",
+      "scaleBody": "Body copy · 17px (EN) / 19px (AR)",
+      "scaleEyebrow": "Section eyebrow · 14px+",
+      "scaleSmall": "Small label minimum · 14px"
     },
     "buttonPrimary": "Primary",
     "buttonOutline": "Outline",

@@ -18,7 +18,7 @@ export function OptionGroup<T extends string>({
 }: OptionGroupProps<T>) {
   return (
     <fieldset>
-      <legend className="mb-3 text-sm tracking-wide text-gold-light">{label}</legend>
+      <legend className="mb-3 type-label text-gold-light">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <label key={option.value} className="cursor-pointer">

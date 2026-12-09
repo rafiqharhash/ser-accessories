@@ -220,7 +220,7 @@ export function ProductDetails({ product }: { product: Product }) {
 
   const quantityControl = (
     <div>
-      <p className="mb-3 text-sm tracking-wide text-gold-light">{t("quantity")}</p>
+      <p className="mb-3 type-label text-gold-light">{t("quantity")}</p>
       <QuantityStepper
         value={quantity}
         max={Math.max(product.stock, 1)}
@@ -240,7 +240,7 @@ export function ProductDetails({ product }: { product: Product }) {
 
       <div className="space-y-8">
         <div className="space-y-4">
-          <h1 className="text-3xl leading-tight sm:text-4xl">{name}</h1>
+          <h1 className="text-section leading-tight font-bold">{name}</h1>
           <Price
             price={product.price}
             compareAtPrice={product.compareAtPrice}
@@ -403,7 +403,7 @@ export function ProductDetails({ product }: { product: Product }) {
                       type="button"
                       aria-label={tCustomize("jumpToBracelet", { number: index + 1 })}
                       onClick={() => jumpToBracelet(index)}
-                      className="border border-gold/50 px-3 py-1 font-heading text-xs text-gold-light transition-colors hover:border-gold hover:bg-gold/10"
+                      className="border border-gold/50 px-3 py-1 font-heading text-small font-semibold text-gold-light transition-colors hover:border-gold hover:bg-gold/10"
                     >
                       {tCustomize("designNumber", { number: index + 1 })}
                     </button>

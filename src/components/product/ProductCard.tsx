@@ -69,7 +69,7 @@ export function ProductCard({ product, priority }: ProductCardProps) {
           </div>
         </div>
         <div className="space-y-2 p-4">
-          <h3 className="text-base leading-snug text-cream transition-colors duration-300 group-hover:text-gold">
+          <h3 className="text-product leading-snug font-semibold break-words text-cream transition-colors duration-300 group-hover:text-gold rtl:font-bold">
             {name}
           </h3>
           <Price price={product.price} compareAtPrice={product.compareAtPrice} />

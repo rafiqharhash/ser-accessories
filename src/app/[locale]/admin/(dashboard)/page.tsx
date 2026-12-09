@@ -67,9 +67,9 @@ export default async function AdminDashboardPage({
     <div className="mx-auto max-w-6xl space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-          <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
-          <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
+          <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+          <h1 className="text-section font-bold">{t("title")}</h1>
+          <p className="mt-1 text-base text-cream/80">{t("subtitle")}</p>
         </div>
         <Link href="/admin/orders" className={buttonStyles("outline", "md")}>
           {t("viewAllOrders")}
@@ -82,7 +82,7 @@ export default async function AdminDashboardPage({
           <li key={kpi.label}>
             <Card className={kpi.highlight ? "border-gold/60" : undefined}>
               <CardBody className="space-y-2 py-5">
-                <p className="text-xs text-muted">{kpi.label}</p>
+                <p className="text-small text-muted">{kpi.label}</p>
                 <p className="font-heading text-2xl text-gold-light">{kpi.value}</p>
               </CardBody>
             </Card>
@@ -96,7 +96,7 @@ export default async function AdminDashboardPage({
           <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <CardTitle>{t("needsAttentionTitle")}</CardTitle>
-              <p className="mt-1 text-xs text-muted">{t("needsAttentionSubtitle")}</p>
+              <p className="mt-1 text-small text-muted">{t("needsAttentionSubtitle")}</p>
             </div>
             {stats.awaitingReviewCount > 0 && (
               <Badge variant="gold">{numFmt.format(stats.awaitingReviewCount)}</Badge>
@@ -122,7 +122,7 @@ export default async function AdminDashboardPage({
                         <OrderStatusBadge status={order.status} />
                       </div>
                       <p className="text-sm text-cream">{order.customerName}</p>
-                      <p className="text-xs text-muted">
+                      <p className="text-small text-muted">
                         {dateFmt.format(new Date(order.createdAt))} ·{" "}
                         {order.paymentMethod === "instapay"
                           ? tCheckout("instapay")
@@ -166,7 +166,7 @@ export default async function AdminDashboardPage({
                       <p className="truncate text-sm text-cream">
                         {localize(product.name, locale)}
                       </p>
-                      <p dir="ltr" className="text-start text-xs text-muted">
+                      <p dir="ltr" className="text-start text-small text-muted">
                         {product.slug}
                       </p>
                     </div>

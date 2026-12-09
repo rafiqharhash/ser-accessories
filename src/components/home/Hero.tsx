@@ -16,14 +16,12 @@ export function Hero() {
         className="absolute inset-6 -z-10 border border-gold/20 sm:inset-10"
       />
       <div className="mx-auto max-w-3xl">
-        <p className="mb-6 animate-fade-in text-sm tracking-[0.4em] text-gold">
-          {t("eyebrow")}
-        </p>
-        <h1 className="mb-6 animate-fade-up bg-linear-to-b from-gold-light via-gold to-gold-dark bg-clip-text text-5xl leading-tight text-transparent sm:text-7xl">
+        <p className="mb-6 animate-fade-in type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="mb-6 animate-fade-up bg-linear-to-b from-gold-light via-gold to-gold-dark bg-clip-text text-hero leading-tight font-bold break-words text-transparent ltr:tracking-[0.04em] ltr:uppercase">
           {t("title")}
         </h1>
         <div className="mx-auto mb-6 gold-line w-48 animate-fade-in" />
-        <p className="mx-auto mb-10 max-w-xl animate-fade-up text-xl text-cream/75 [animation-delay:150ms]">
+        <p className="mx-auto mb-10 max-w-xl animate-fade-up text-body text-cream/85 [animation-delay:150ms] sm:text-xl">
           {t("subtitle")}
         </p>
         <div className="flex animate-fade-up flex-col items-center justify-center gap-4 [animation-delay:300ms] sm:flex-row">

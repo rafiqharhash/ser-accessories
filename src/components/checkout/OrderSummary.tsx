@@ -134,7 +134,7 @@ export function OrderSummary({
                         {formatPrice(item.unitPrice * item.quantity, locale)}
                       </span>
                     </div>
-                    <p className="text-xs text-muted">
+                    <p className="text-small text-muted">
                       × {item.quantity}
                       {details ? ` · ${details}` : ""}
                     </p>
@@ -144,7 +144,7 @@ export function OrderSummary({
                 {custom && (
                   <div className="space-y-2 ps-2">
                     {lost ? (
-                      <div className="border border-amber-400/40 bg-ink/70 px-3 py-2 text-xs text-amber-200">
+                      <div className="border border-amber-400/40 bg-ink/70 px-3 py-2 text-small text-amber-200">
                         <p>{tCart("photoLostItem")}</p>
                         <Link
                           href={`/product/${item.slug}`}
@@ -161,7 +161,7 @@ export function OrderSummary({
                           alt={tp("previewAlt")}
                           className="max-w-28"
                         />
-                        <div className="space-y-1 text-xs">
+                        <div className="space-y-1 text-small">
                           <p className="text-gold-light">
                             {custom.type === "text"
                               ? tp("summaryText", { text: custom.text })
@@ -249,7 +249,7 @@ export function OrderSummary({
         )}
 
         {freeShippingThreshold !== undefined && (
-          <p className="border border-gold/25 bg-ink/50 px-3 py-2 text-xs text-gold-light">
+          <p className="border border-gold/25 bg-ink/50 px-3 py-2 text-small text-gold-light">
             {remainingForFree > 0
               ? t("freeShippingProgress", {
                   amount: formatPrice(remainingForFree, locale),

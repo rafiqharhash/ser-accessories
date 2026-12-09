@@ -85,7 +85,7 @@ export function PrintableOrderSheet({ order }: { order: AdminOrderDetailDTO }) {
             return (
               <tr key={`${item.slug}-${idx}`} className="border-b border-neutral-300">
                 <td className="py-2 font-medium">{localize(item.name, locale)}</td>
-                <td className="py-2 text-xs text-neutral-800">
+                <td className="py-2 text-small text-neutral-800">
                   <div>{variantText || "—"}</div>
                   {item.customization?.type === "text" && (
                     <div className="mt-1 font-bold">

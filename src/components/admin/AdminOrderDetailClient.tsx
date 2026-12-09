@@ -238,7 +238,7 @@ export function AdminOrderDetailClient({
           <div className="space-y-1">
             <Link
               href="/admin/orders"
-              className="text-xs text-gold transition-colors hover:text-gold-light"
+              className="text-small text-gold transition-colors hover:text-gold-light"
             >
               ← {t("backToOrders")}
             </Link>
@@ -252,7 +252,7 @@ export function AdminOrderDetailClient({
                 <Badge variant="outline">{t("stockRestoredBadge")}</Badge>
               )}
             </div>
-            <p className="text-xs text-muted">
+            <p className="text-small text-muted">
               {dateFmt.format(new Date(order.createdAt))}
             </p>
           </div>
@@ -335,9 +335,9 @@ export function AdminOrderDetailClient({
                             </span>
                           </div>
                           {variantDetails && (
-                            <p className="text-xs text-muted">{variantDetails}</p>
+                            <p className="text-small text-muted">{variantDetails}</p>
                           )}
-                          <p className="text-xs text-cream/75">
+                          <p className="text-small text-cream/75">
                             {t("qty", { count: item.quantity })} ·{" "}
                             {t("unitPrice", {
                               price: formatPrice(item.unitPrice, locale),
@@ -351,7 +351,7 @@ export function AdminOrderDetailClient({
                           {item.customization.type === "text" ? (
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <p className="text-xs text-gold-light">
+                                <p className="text-small text-gold-light">
                                   {t("customTextLabel")}
                                 </p>
                                 <Button
@@ -369,18 +369,18 @@ export function AdminOrderDetailClient({
                                   {t("copyCustomText")}
                                 </Button>
                               </div>
-                              <p className="border border-gold/25 bg-charcoal px-4 py-3 font-heading text-2xl tracking-wide text-gold-light">
+                              <p className="border border-gold/25 bg-charcoal px-4 py-3 font-heading text-2xl text-gold-light ltr:tracking-[0.04em]">
                                 {item.customization.text}
                               </p>
                             </div>
                           ) : (
                             <div className="space-y-3">
-                              <p className="text-xs text-gold-light">
+                              <p className="text-small text-gold-light">
                                 {t("customPhotoLabel")}
                               </p>
                               {item.customization.mediaUnavailable ||
                               !item.customization.photoUrl ? (
-                                <p className="text-xs text-amber-200">
+                                <p className="text-small text-amber-200">
                                   {t("mediaUnavailable")}
                                 </p>
                               ) : (
@@ -441,14 +441,12 @@ export function AdminOrderDetailClient({
 
                 {order.receiptHistory.length > 0 && (
                   <div className="space-y-3 border-t border-gold/20 pt-4">
-                    <h3 className="text-xs tracking-[0.2em] text-gold">
-                      {t("receiptHistoryTitle")}
-                    </h3>
+                    <h3 className="type-eyebrow text-gold">{t("receiptHistoryTitle")}</h3>
                     <ul className="space-y-3">
                       {order.receiptHistory.map((item, idx) => (
                         <li
                           key={`${item.replacedAt}-${idx}`}
-                          className="space-y-2 border border-gold/20 bg-ink/50 p-3 text-xs"
+                          className="space-y-2 border border-gold/20 bg-ink/50 p-3 text-small"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-cream/85">
@@ -523,7 +521,7 @@ export function AdminOrderDetailClient({
                           )}
                           <OrderStatusBadge status={entry.status} />
                         </div>
-                        <p className="text-xs text-muted">
+                        <p className="text-small text-muted">
                           {entry.changedBy === "customer"
                             ? t("historyCustomer")
                             : (entry.changedByName ?? t("historySystem"))}{" "}
@@ -548,7 +546,7 @@ export function AdminOrderDetailClient({
             <Card>
               <CardHeader>
                 <CardTitle>{t("actionsCard")}</CardTitle>
-                <p className="mt-1 text-xs text-muted">{t("actionsHint")}</p>
+                <p className="mt-1 text-small text-muted">{t("actionsHint")}</p>
               </CardHeader>
               <CardBody className="space-y-3 pb-6">
                 {order.allowedNextStatuses.length === 0 ? (
@@ -582,7 +580,7 @@ export function AdminOrderDetailClient({
                 )}
 
                 {showOwnerCancelNotice && (
-                  <p className="text-xs text-muted">{t("ownerOnlyCancelNote")}</p>
+                  <p className="text-small text-muted">{t("ownerOnlyCancelNote")}</p>
                 )}
               </CardBody>
             </Card>
@@ -596,7 +594,7 @@ export function AdminOrderDetailClient({
                 <div>
                   <p className="text-base text-cream">{order.customer.name}</p>
                   {order.customer.email && (
-                    <p dir="ltr" className="text-start text-xs text-muted">
+                    <p dir="ltr" className="text-start text-small text-muted">
                       {order.customer.email}
                     </p>
                   )}
@@ -631,18 +629,18 @@ export function AdminOrderDetailClient({
                 </div>
 
                 <div>
-                  <p className="text-xs text-muted">{t("governorate")}</p>
+                  <p className="text-small text-muted">{t("governorate")}</p>
                   <p className="text-cream">{governorateName}</p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-muted">{t("address")}</p>
+                  <p className="text-small text-muted">{t("address")}</p>
                   <p className="text-cream/90">{order.customer.address}</p>
                 </div>
 
                 {order.notes && (
                   <div>
-                    <p className="text-xs text-muted">{t("customerNotes")}</p>
+                    <p className="text-small text-muted">{t("customerNotes")}</p>
                     <p className="mt-1 border border-gold/20 bg-ink/50 p-3 text-cream/90">
                       {order.notes}
                     </p>
@@ -653,13 +651,15 @@ export function AdminOrderDetailClient({
                   <div className="space-y-1 border border-gold/25 bg-ink/50 p-3">
                     {order.tracking.courier && (
                       <p>
-                        <span className="text-xs text-muted">{tOrder("courier")}: </span>
+                        <span className="text-small text-muted">
+                          {tOrder("courier")}:{" "}
+                        </span>
                         <span className="text-gold-light">{order.tracking.courier}</span>
                       </p>
                     )}
                     {order.tracking.trackingNumber && (
                       <p>
-                        <span className="text-xs text-muted">
+                        <span className="text-small text-muted">
                           {tOrder("trackingNumber")}:{" "}
                         </span>
                         <span dir="ltr" className="font-heading text-gold-light">
@@ -714,7 +714,7 @@ export function AdminOrderDetailClient({
             <Card>
               <CardHeader>
                 <CardTitle>{t("notesCard")}</CardTitle>
-                <p className="mt-1 text-xs text-muted">{t("notesInternalNotice")}</p>
+                <p className="mt-1 text-small text-muted">{t("notesInternalNotice")}</p>
               </CardHeader>
               <CardBody className="space-y-4 pb-6">
                 <form onSubmit={handleAddNote} className="space-y-3">
@@ -735,7 +735,7 @@ export function AdminOrderDetailClient({
                 </form>
 
                 {order.internalNotes.length === 0 ? (
-                  <p className="text-xs text-muted">{t("notesEmpty")}</p>
+                  <p className="text-small text-muted">{t("notesEmpty")}</p>
                 ) : (
                   <ul className="space-y-3 border-t border-gold/20 pt-4">
                     {order.internalNotes.map((note) => (
@@ -744,7 +744,7 @@ export function AdminOrderDetailClient({
                         className="space-y-1 border border-gold/20 bg-ink/50 p-3 text-sm"
                       >
                         <p className="text-cream/90">{note.text}</p>
-                        <p className="text-xs text-muted">
+                        <p className="text-small text-muted">
                           {note.authorName} · {dateFmt.format(new Date(note.createdAt))}
                         </p>
                       </li>
@@ -788,14 +788,14 @@ export function AdminOrderDetailClient({
               </p>
 
               {pendingStatus === "cancelled" && (
-                <p className="border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+                <p className="border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-small text-amber-200">
                   {t("cancelStockWarning")}
                 </p>
               )}
 
               {order.status === "payment_review" &&
                 pendingStatus === "pending_payment" && (
-                  <p className="border border-gold/30 bg-ink/60 px-3 py-2 text-xs text-cream/85">
+                  <p className="border border-gold/30 bg-ink/60 px-3 py-2 text-small text-cream/85">
                     {t("rejectionVisibleToCustomerNote")}
                   </p>
                 )}

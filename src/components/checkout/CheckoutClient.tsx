@@ -383,9 +383,9 @@ export function CheckoutClient({ zones, settings }: CheckoutClientProps) {
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       <header className="mb-10 max-w-2xl">
-        <p className="mb-3 text-sm tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-        <h1 className="mb-3 text-4xl sm:text-5xl">{t("title")}</h1>
-        <p className="text-lg text-cream/70">{t("subtitle")}</p>
+        <p className="mb-3 type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="mb-3 text-section font-bold">{t("title")}</h1>
+        <p className="text-body text-cream/80">{t("subtitle")}</p>
       </header>
 
       {hasLostPhotos && (
@@ -449,7 +449,7 @@ export function CheckoutClient({ zones, settings }: CheckoutClientProps) {
                     error={fieldErrors.phone}
                     required
                   />
-                  <p className="mt-1.5 text-xs text-muted">{t("phoneHint")}</p>
+                  <p className="mt-1.5 text-small text-muted">{t("phoneHint")}</p>
                 </div>
 
                 <Input
@@ -513,7 +513,7 @@ export function CheckoutClient({ zones, settings }: CheckoutClientProps) {
             </CardHeader>
             <CardBody className="space-y-6 pb-6">
               <fieldset className="space-y-3">
-                <legend className="text-sm tracking-wide text-gold-light">
+                <legend className="type-label text-gold-light">
                   {t("paymentMethodLabel")}
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -553,7 +553,7 @@ export function CheckoutClient({ zones, settings }: CheckoutClientProps) {
                 <div className="space-y-3 border border-gold/30 bg-ink/70 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs text-muted">
+                      <p className="text-small text-muted">
                         {paymentMethod === "instapay"
                           ? t("instapayLabel")
                           : t("vodafoneLabel")}

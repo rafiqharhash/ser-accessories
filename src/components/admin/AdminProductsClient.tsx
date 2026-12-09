@@ -216,8 +216,8 @@ export function AdminProductsClient({
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-          <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
+          <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+          <h1 className="text-section font-bold">{t("title")}</h1>
           <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
         </div>
         <Link href="/admin/products/new" className={buttonStyles("primary", "md")}>
@@ -323,7 +323,7 @@ export function AdminProductsClient({
       ) : (
         <div className="overflow-x-auto border border-gold/25 bg-charcoal">
           <table className="w-full text-start text-sm">
-            <thead className="border-b border-gold/25 bg-ink/60 text-xs text-gold-light">
+            <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
               <tr>
                 <th className="px-4 py-3 text-start font-heading">{t("colProduct")}</th>
                 <th className="px-4 py-3 text-start font-heading">{t("colCategory")}</th>
@@ -357,7 +357,7 @@ export function AdminProductsClient({
                         />
                         <div className="min-w-0">
                           <p className="truncate font-heading text-cream">{name}</p>
-                          <p dir="ltr" className="text-start text-xs text-muted">
+                          <p dir="ltr" className="text-start text-small text-muted">
                             {product.slug}
                           </p>
                         </div>
@@ -370,7 +370,7 @@ export function AdminProductsClient({
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         {product.hasVariantStock ? (
-                          <span className="text-xs text-cream">
+                          <span className="text-small text-cream">
                             {product.stock} ({t("variantStockManaged")})
                           </span>
                         ) : (

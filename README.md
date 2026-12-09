@@ -181,7 +181,7 @@ src/
 ## Design conventions
 
 - Tokens (`ink`, `charcoal`, `gold`, `gold-light`, `gold-dark`, `cream`, `muted`) live in `@theme` in `src/app/globals.css`.
-- `font-heading` / `font-body` switch automatically with the locale (Cinzel + Cormorant Garamond for English, Reem Kufi + Noto Naskh Arabic for Arabic).
+- `font-heading` / `font-body` and the type scale switch automatically with the locale (`Cinzel` 600–700 + `Inter` 400–600 at 17px / 1.7 for English; `El Messiri` 600–700 + `Cairo` 500–700 at 19px / 1.9 for Arabic).
 - Use logical utilities only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) so components are RTL-safe.
 - No hardcoded UI strings — add keys to **both** `src/messages/ar.json` and `src/messages/en.json`.
 

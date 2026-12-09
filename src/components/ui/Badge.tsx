@@ -19,7 +19,7 @@ export function Badge({ variant = "outline", className, ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        "inline-flex items-center border px-3 py-0.5 font-heading text-xs tracking-wider",
+        "inline-flex items-center border px-3 py-0.5 font-heading text-small font-semibold ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold",
         variants[variant],
         className,
       )}

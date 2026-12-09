@@ -1,39 +1,37 @@
-import {
-  Cinzel,
-  Cormorant_Garamond,
-  Noto_Naskh_Arabic,
-  Reem_Kufi,
-} from "next/font/google";
+import { Cairo, Cinzel, El_Messiri, Inter } from "next/font/google";
 
 export const cinzel = Cinzel({
   subsets: ["latin"],
+  weight: ["600", "700"],
   variable: "--nf-cinzel",
   display: "swap",
 });
 
-export const cormorant = Cormorant_Garamond({
+export const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--nf-cormorant",
+  variable: "--nf-inter",
   display: "swap",
 });
 
-export const reemKufi = Reem_Kufi({
+export const elMessiri = El_Messiri({
   subsets: ["arabic", "latin"],
-  variable: "--nf-reem-kufi",
+  weight: ["600", "700"],
+  variable: "--nf-el-messiri",
   display: "swap",
 });
 
-export const notoNaskh = Noto_Naskh_Arabic({
+export const cairo = Cairo({
   subsets: ["arabic", "latin"],
-  variable: "--nf-noto-naskh",
+  weight: ["500", "600", "700"],
+  variable: "--nf-cairo",
   display: "swap",
 });
 
 /** All font CSS-variable classes, applied on <html>. */
 export const fontVariables = [
   cinzel.variable,
-  cormorant.variable,
-  reemKufi.variable,
-  notoNaskh.variable,
+  inter.variable,
+  elMessiri.variable,
+  cairo.variable,
 ].join(" ");

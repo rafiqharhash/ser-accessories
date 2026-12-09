@@ -42,22 +42,22 @@ export function Footer() {
               height={40}
               className="size-10 object-contain"
             />
-            <span className="font-heading text-lg tracking-widest text-gold">
+            <span className="font-heading text-product font-semibold text-gold ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold">
               {t("Brand.name")}
             </span>
           </Link>
-          <p className="text-cream/70">{t("Footer.aboutText")}</p>
+          <p className="text-cream/85">{t("Footer.aboutText")}</p>
         </div>
 
         {columns.map((column) => (
           <nav key={column.title} aria-label={column.title}>
-            <h2 className="mb-5 text-sm tracking-widest text-gold">{column.title}</h2>
+            <h2 className="mb-5 type-eyebrow text-gold">{column.title}</h2>
             <ul className="space-y-3">
               {column.links.map((link) => (
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-cream/70 transition-colors duration-300 hover:text-gold-light"
+                    className="text-cream/85 transition-colors duration-300 hover:text-gold-light"
                   >
                     {link.label}
                   </Link>
@@ -69,7 +69,7 @@ export function Footer() {
       </div>
 
       <div className="gold-line" />
-      <p className="px-6 py-6 text-center text-sm text-muted">
+      <p className="px-6 py-6 text-center text-small text-cream/75">
         {t("Footer.rights", { year })}
       </p>
     </footer>

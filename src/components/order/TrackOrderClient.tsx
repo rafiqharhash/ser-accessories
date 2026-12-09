@@ -71,9 +71,9 @@ export function TrackOrderClient() {
   return (
     <div className="mx-auto max-w-3xl px-6 py-14">
       <header className="mb-10 max-w-xl">
-        <p className="mb-3 text-sm tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-        <h1 className="mb-3 text-4xl sm:text-5xl">{t("title")}</h1>
-        <p className="text-lg text-cream/70">{t("subtitle")}</p>
+        <p className="mb-3 type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="mb-3 text-section font-bold">{t("title")}</h1>
+        <p className="text-body text-cream/80">{t("subtitle")}</p>
       </header>
 
       <Card className="mb-10">

@@ -35,11 +35,11 @@ export async function PromoBanners() {
               />
               <div className="absolute inset-0 bg-linear-to-t from-ink via-ink/45 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-                <h2 className="text-2xl text-gold-light sm:text-3xl">{title}</h2>
+                <h2 className="text-2xl font-bold text-gold-light sm:text-3xl">
+                  {title}
+                </h2>
                 {subtitle && (
-                  <p className="mt-2 max-w-md text-sm text-cream/85 sm:text-base">
-                    {subtitle}
-                  </p>
+                  <p className="mt-2 max-w-md text-body text-cream/90">{subtitle}</p>
                 )}
               </div>
             </div>

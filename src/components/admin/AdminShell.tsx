@@ -100,7 +100,7 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center justify-between border px-4 py-2.5 font-heading text-sm transition-colors duration-300",
+                "flex items-center justify-between border px-4 py-2.5 font-heading text-base font-semibold transition-colors duration-300 rtl:font-bold",
                 active
                   ? "border-gold bg-gold/15 text-gold-light"
                   : "border-transparent text-cream/85 hover:border-gold/30 hover:text-gold",
@@ -108,7 +108,7 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
             >
               <span>{tNav(item.key)}</span>
               {item.key === "orders" && reviewCount > 0 && (
-                <Badge variant="gold" className="px-2 py-0 text-[11px]">
+                <Badge variant="gold" className="px-2 py-0 text-small font-bold">
                   {formattedCount}
                 </Badge>
               )}
@@ -128,7 +128,7 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center justify-between border px-4 py-2.5 font-heading text-sm transition-colors duration-300",
+                    "flex items-center justify-between border px-4 py-2.5 font-heading text-base font-semibold transition-colors duration-300 rtl:font-bold",
                     active
                       ? "border-gold bg-gold/15 text-gold-light"
                       : "border-transparent text-cream/85 hover:border-gold/30 hover:text-gold",
@@ -172,17 +172,20 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
             className="size-9 object-contain"
           />
           <div>
-            <p className="font-heading text-base tracking-widest text-gold">
+            <p className="font-heading text-product font-semibold text-gold ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold">
               {tBrand("name")}
             </p>
-            <p className="text-xs text-muted">{t("title")}</p>
+            <p className="text-small text-muted">{t("title")}</p>
           </div>
         </Link>
 
         <div className="flex-1">{renderNav()}</div>
 
         <div className="mt-6 border-t border-gold/20 pt-4">
-          <Link href="/" className="text-xs text-muted transition-colors hover:text-gold">
+          <Link
+            href="/"
+            className="text-small text-muted transition-colors hover:text-gold"
+          >
             {t("backToStore")}
           </Link>
         </div>

@@ -5,7 +5,7 @@ export type ButtonVariant = "primary" | "outline" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 font-heading tracking-wide whitespace-nowrap " +
+  "inline-flex items-center justify-center gap-2 font-heading font-semibold rtl:font-bold ltr:tracking-[0.06em] ltr:uppercase whitespace-nowrap " +
   "transition-all duration-300 ease-out select-none " +
   "disabled:pointer-events-none disabled:opacity-40";
 
@@ -22,9 +22,9 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-4 text-sm",
+  sm: "h-10 px-4 text-small",
   md: "h-11 px-6 text-base",
-  lg: "h-14 px-10 text-lg",
+  lg: "h-14 px-8 sm:px-10 text-body",
 };
 
 /** Class helper so links (e.g. next-intl <Link>) can look like buttons. */

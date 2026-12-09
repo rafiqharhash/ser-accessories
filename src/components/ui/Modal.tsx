@@ -49,7 +49,9 @@ export function Modal({
       )}
     >
       <div className="flex items-center justify-between gap-4 border-b border-gold/25 px-6 py-4">
-        <h2 className="text-xl tracking-wide text-gold-light">{title}</h2>
+        <h2 className="text-product font-semibold text-gold-light ltr:tracking-[0.04em] rtl:font-bold">
+          {title}
+        </h2>
         <button
           type="button"
           onClick={onClose}

@@ -15,9 +15,9 @@ export async function ShopView({ category }: { category: CatalogFilters["categor
   return (
     <div className="mx-auto max-w-6xl px-6 py-14">
       <header className="mb-12 max-w-2xl animate-fade-up">
-        <p className="mb-3 text-sm tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-        <h1 className="mb-4 text-4xl sm:text-5xl">{t(titleKey[category])}</h1>
-        <p className="text-xl text-cream/70">{t("subtitle")}</p>
+        <p className="mb-3 type-eyebrow text-gold">{t("eyebrow")}</p>
+        <h1 className="mb-4 text-section font-bold">{t(titleKey[category])}</h1>
+        <p className="text-body text-cream/80">{t("subtitle")}</p>
       </header>
       <Catalog products={products} initialCategory={category} />
     </div>

@@ -98,7 +98,7 @@ export function CustomizationEditor({
             value={draft.text}
             onChange={(event) => onChange({ type: "text", text: event.target.value })}
           />
-          <p className="mt-2 text-end text-xs text-muted" aria-live="polite">
+          <p className="mt-2 text-end text-small text-muted" aria-live="polite">
             {t("counter", { count: draft.text.length, max: config.maxChars })}
           </p>
         </div>
@@ -134,7 +134,7 @@ export function CustomizationEditor({
               </Button>
             )}
           </div>
-          <p className="text-xs text-muted">{t("privacy")}</p>
+          <p className="text-small text-muted">{t("privacy")}</p>
         </div>
       )}
 

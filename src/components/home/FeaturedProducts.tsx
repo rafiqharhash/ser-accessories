@@ -13,10 +13,10 @@ export async function FeaturedProducts() {
   return (
     <section className="mx-auto max-w-6xl px-6 pb-24" aria-labelledby="featured-title">
       <div className="mb-12 text-center">
-        <h2 id="featured-title" className="mb-3 text-3xl text-gold sm:text-4xl">
+        <h2 id="featured-title" className="mb-3 text-section font-bold text-gold">
           {t("title")}
         </h2>
-        <p className="text-cream/70">{t("subtitle")}</p>
+        <p className="text-cream/85">{t("subtitle")}</p>
       </div>
       <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
         {products.map((product) => (

@@ -21,8 +21,8 @@ export function Price({ price, compareAtPrice, size = "md", showBadge }: PricePr
       <span
         aria-label={t("nowPrice", { price: formatPrice(price, locale) })}
         className={cn(
-          "font-heading text-gold-light",
-          size === "lg" ? "text-3xl" : "text-lg",
+          "font-heading font-semibold text-gold-light rtl:font-bold",
+          size === "lg" ? "text-3xl" : "text-price",
         )}
       >
         {formatPrice(price, locale)}
@@ -31,7 +31,7 @@ export function Price({ price, compareAtPrice, size = "md", showBadge }: PricePr
         <>
           <s
             aria-label={t("wasPrice", { price: formatPrice(compareAtPrice, locale) })}
-            className={cn("text-muted", size === "lg" ? "text-lg" : "text-sm")}
+            className={cn("text-muted", size === "lg" ? "text-body" : "text-small")}
           >
             {formatPrice(compareAtPrice, locale)}
           </s>

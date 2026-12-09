@@ -77,7 +77,7 @@ export function CartDrawer() {
       return (
         <div
           role="status"
-          className="space-y-1.5 border border-amber-400/40 bg-ink/60 px-3 py-2 text-xs text-amber-200"
+          className="space-y-1.5 border border-amber-400/40 bg-ink/60 px-3 py-2 text-small text-amber-200"
         >
           <p>{t("photoLostItem")}</p>
           <Link
@@ -102,7 +102,7 @@ export function CartDrawer() {
           alt={tp("previewAlt")}
           className="max-w-32"
         />
-        <p className="text-xs text-gold-light">
+        <p className="text-small text-gold-light">
           {text ? tp("summaryText", { text }) : tp("summaryPhoto")}
         </p>
       </div>
@@ -170,7 +170,7 @@ export function CartDrawer() {
           {hasLostPhotos && (
             <div
               role="alert"
-              className="mb-4 border border-amber-400/50 bg-amber-400/10 px-4 py-3 text-xs leading-relaxed text-amber-200"
+              className="mb-4 border border-amber-400/50 bg-amber-400/10 px-4 py-3 text-small leading-relaxed text-amber-200"
             >
               {t("photoLostBanner")}
             </div>
@@ -274,7 +274,7 @@ export function CartDrawer() {
                         </span>
                       </div>
                       {details && <p className="text-sm text-muted">{details}</p>}
-                      <p className="text-xs text-gold">
+                      <p className="text-small text-gold">
                         {t("groupCount", { count: entry.items.length })}
                       </p>
                     </div>
@@ -309,7 +309,7 @@ export function CartDrawer() {
                               increaseLabel={tProduct("increase")}
                               decreaseLabel={tProduct("decrease")}
                             />
-                            <span className="text-sm text-gold-light">
+                            <span className="text-small font-semibold text-gold-light">
                               {formatPrice(item.unitPrice * item.quantity, locale)}
                             </span>
                           </div>

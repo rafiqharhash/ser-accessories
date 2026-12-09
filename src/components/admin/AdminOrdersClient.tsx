@@ -174,8 +174,8 @@ export function AdminOrdersClient({
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs tracking-[0.3em] text-gold">{t("eyebrow")}</p>
-          <h1 className="text-3xl sm:text-4xl">{t("title")}</h1>
+          <p className="mb-2 type-eyebrow text-gold">{t("eyebrow")}</p>
+          <h1 className="text-section font-bold">{t("title")}</h1>
           <p className="mt-1 text-base text-cream/70">{t("subtitle")}</p>
         </div>
         <Button
@@ -291,9 +291,7 @@ export function AdminOrdersClient({
 
           {/* Status multi-select chips */}
           <fieldset className="space-y-2">
-            <legend className="text-xs tracking-wide text-gold-light">
-              {t("statusFilter")}
-            </legend>
+            <legend className="type-label text-gold-light">{t("statusFilter")}</legend>
             <div className="flex flex-wrap gap-2">
               {ORDER_STATUSES.map((status) => {
                 const active = query.status.includes(status);
@@ -304,7 +302,7 @@ export function AdminOrdersClient({
                     aria-pressed={active}
                     onClick={() => toggleStatus(status)}
                     className={cn(
-                      "border px-3 py-1.5 text-xs transition-colors duration-200",
+                      "border px-3 py-1.5 text-small transition-colors duration-200",
                       active
                         ? "border-gold bg-gold/15 text-gold-light"
                         : "border-gold/25 text-cream/75 hover:border-gold/60",
@@ -350,7 +348,7 @@ export function AdminOrdersClient({
           {/* Desktop table */}
           <div className="hidden overflow-x-auto border border-gold/25 bg-charcoal md:block">
             <table className="w-full text-start text-sm">
-              <thead className="border-b border-gold/25 bg-ink/60 text-xs text-gold-light">
+              <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
                 <tr>
                   <th className="px-4 py-3 text-start font-heading">{t("colOrder")}</th>
                   <th className="px-4 py-3 text-start font-heading">{t("colDate")}</th>
@@ -376,7 +374,7 @@ export function AdminOrdersClient({
                     >
                       {order.orderNumber}
                     </td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap text-muted">
+                    <td className="px-4 py-3 text-small whitespace-nowrap text-muted">
                       {dateFmt.format(new Date(order.createdAt))}
                     </td>
                     <td className="px-4 py-3 text-cream">{order.customerName}</td>
@@ -388,7 +386,7 @@ export function AdminOrdersClient({
                         ? localize(order.governorateLabel, locale)
                         : order.governorate}
                     </td>
-                    <td className="px-4 py-3 text-xs text-cream/80">
+                    <td className="px-4 py-3 text-small text-cream/80">
                       {order.paymentMethod === "instapay"
                         ? tCheckout("instapay")
                         : tCheckout("vodafoneCash")}
@@ -427,13 +425,13 @@ export function AdminOrdersClient({
                         >
                           {order.orderNumber}
                         </p>
-                        <p className="text-xs text-muted">
+                        <p className="text-small text-muted">
                           {dateFmt.format(new Date(order.createdAt))}
                         </p>
                       </div>
                       <OrderStatusBadge status={order.status} />
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="grid grid-cols-2 gap-2 text-small">
                       <div>
                         <p className="text-muted">{t("colCustomer")}</p>
                         <p className="text-cream">{order.customerName}</p>

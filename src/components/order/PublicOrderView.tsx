@@ -34,7 +34,7 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs text-muted">{t("orderNumber")}</p>
+            <p className="text-small text-muted">{t("orderNumber")}</p>
             <CardTitle dir="ltr" className="text-start font-heading text-2xl">
               {order.orderNumber}
             </CardTitle>
@@ -42,19 +42,19 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
           <Badge variant={statusVariant}>{t(`statuses.${order.status}`)}</Badge>
         </CardHeader>
         <CardBody className="space-y-6 pb-6">
-          <div className="grid gap-4 text-sm sm:grid-cols-3">
+          <div className="grid gap-4 text-small sm:grid-cols-3">
             <div>
-              <p className="text-xs text-muted">{t("placedOn")}</p>
+              <p className="text-small text-muted">{t("placedOn")}</p>
               <p className="mt-1 text-cream">
                 {dateFormatter.format(new Date(order.createdAt))}
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted">{t("governorate")}</p>
+              <p className="text-small text-muted">{t("governorate")}</p>
               <p className="mt-1 text-cream">{governorateName}</p>
             </div>
             <div>
-              <p className="text-xs text-muted">{t("paymentMethod")}</p>
+              <p className="text-small text-muted">{t("paymentMethod")}</p>
               <p className="mt-1 text-cream">
                 {order.paymentMethod === "instapay"
                   ? tCheckout("instapay")
@@ -64,16 +64,16 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
           </div>
 
           {(order.tracking?.courier || order.tracking?.trackingNumber) && (
-            <div className="grid gap-4 border border-gold/25 bg-ink/50 p-4 text-sm sm:grid-cols-2">
+            <div className="grid gap-4 border border-gold/25 bg-ink/50 p-4 text-small sm:grid-cols-2">
               {order.tracking.courier && (
                 <div>
-                  <p className="text-xs text-muted">{t("courier")}</p>
+                  <p className="text-small text-muted">{t("courier")}</p>
                   <p className="mt-1 text-gold-light">{order.tracking.courier}</p>
                 </div>
               )}
               {order.tracking.trackingNumber && (
                 <div>
-                  <p className="text-xs text-muted">{t("trackingNumber")}</p>
+                  <p className="text-small text-muted">{t("trackingNumber")}</p>
                   <p dir="ltr" className="mt-1 text-start font-heading text-gold-light">
                     {order.tracking.trackingNumber}
                   </p>
@@ -85,7 +85,7 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
           <div className="gold-line opacity-40" />
 
           <div>
-            <h2 className="mb-4 text-sm tracking-wide text-gold">{t("timelineTitle")}</h2>
+            <h2 className="mb-4 type-eyebrow text-gold">{t("timelineTitle")}</h2>
             <OrderTimeline status={order.status} statusHistory={order.statusHistory} />
           </div>
         </CardBody>
@@ -126,12 +126,12 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
                         {formatPrice(item.unitPrice * item.quantity, locale)}
                       </span>
                     </div>
-                    <p className="text-xs text-muted">
+                    <p className="text-small text-muted">
                       × {item.quantity}
                       {details ? ` · ${details}` : ""}
                     </p>
                     {item.customization && (
-                      <p className="text-xs text-gold-light">
+                      <p className="text-small text-gold-light">
                         {item.customization.type === "text"
                           ? t("customText", { text: item.customization.text })
                           : t("customPhoto")}

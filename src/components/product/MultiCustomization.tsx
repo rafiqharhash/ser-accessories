@@ -115,8 +115,8 @@ export function MultiCustomization({
           </svg>
         </button>
 
-        <div className="flex items-center gap-2 text-sm text-cream">
-          <span className="font-heading tracking-wide">
+        <div className="flex items-center gap-2 text-small text-cream">
+          <span className="font-heading font-semibold ltr:tracking-[0.04em] rtl:font-bold">
             {t("braceletOf", { current: safeIndex + 1, total: drafts.length })}
           </span>
           {isCurrentValid && (
@@ -194,7 +194,7 @@ export function MultiCustomization({
                 alt=""
                 className="size-9"
               />
-              <span className="font-heading text-xs">
+              <span className="font-heading text-small font-semibold">
                 {t("designNumber", { number: i + 1 })}
               </span>
               {complete && (

@@ -42,7 +42,7 @@ export default async function AdminLoginPage({
             height={40}
             className="size-10 object-contain"
           />
-          <span className="font-heading text-lg tracking-widest text-gold">
+          <span className="font-heading text-product font-semibold text-gold ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold">
             {tBrand("name")}
           </span>
         </Link>
@@ -51,9 +51,9 @@ export default async function AdminLoginPage({
 
       <Card>
         <CardHeader className="space-y-2 pb-4">
-          <p className="text-xs tracking-[0.3em] text-gold">{t("login.eyebrow")}</p>
-          <CardTitle className="text-2xl">{t("login.title")}</CardTitle>
-          <p className="text-sm text-cream/70">{t("login.subtitle")}</p>
+          <p className="type-eyebrow text-gold">{t("login.eyebrow")}</p>
+          <CardTitle className="text-2xl font-bold">{t("login.title")}</CardTitle>
+          <p className="text-small text-cream/80">{t("login.subtitle")}</p>
         </CardHeader>
         <CardBody className="pb-6">
           <AdminLoginForm locale={locale} nextPath={next} />
