@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { discountPercent, localize } from "@/lib/format";
+import { isApiMediaUrl } from "@/lib/image";
 import type { Product } from "@/types/product";
 import { Price } from "./Price";
 
@@ -33,6 +34,7 @@ export function ProductCard({ product, priority }: ProductCardProps) {
             alt={name}
             fill
             priority={priority}
+            unoptimized={isApiMediaUrl(primary)}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             className={`object-cover transition-all duration-700 ${
               secondary
@@ -45,6 +47,7 @@ export function ProductCard({ product, priority }: ProductCardProps) {
               src={secondary}
               alt=""
               fill
+              unoptimized={isApiMediaUrl(secondary)}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
               className="object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100 group-focus-visible:opacity-100"
             />

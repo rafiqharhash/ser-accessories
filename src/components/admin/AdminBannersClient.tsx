@@ -244,6 +244,10 @@ export function AdminBannersClient({
                     <img
                       src={banner.image}
                       alt={title}
+                      width={160}
+                      height={96}
+                      loading="lazy"
+                      decoding="async"
                       className="h-24 w-40 shrink-0 border border-gold/25 object-cover"
                     />
                     <div className="min-w-0 flex-1 space-y-1">
@@ -346,6 +350,10 @@ export function AdminBannersClient({
               <img
                 src={image}
                 alt={titleEn || "Banner preview"}
+                width={640}
+                height={112}
+                loading="lazy"
+                decoding="async"
                 className="h-28 w-full border border-gold/25 object-cover"
               />
             )}

@@ -1,5 +1,9 @@
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+export function isApiMediaUrl(src: string | undefined): boolean {
+  return Boolean(src?.startsWith("/api/media/"));
+}
+
 export type ImageError = "invalidFile" | "tooLarge" | "readError";
 
 export class ImageProcessingError extends Error {

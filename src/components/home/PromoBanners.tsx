@@ -3,6 +3,7 @@ import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getActiveBanners } from "@/lib/data/banners";
 import { localize } from "@/lib/format";
+import { isApiMediaUrl } from "@/lib/image";
 
 export async function PromoBanners() {
   const [banners, locale] = await Promise.all([getActiveBanners(), getLocale()]);
@@ -28,6 +29,7 @@ export async function PromoBanners() {
                 src={banner.image}
                 alt={title}
                 fill
+                unoptimized={isApiMediaUrl(banner.image)}
                 sizes={banners.length === 1 ? "100vw" : "(min-width: 768px) 50vw, 100vw"}
                 className="object-cover transition-transform duration-700 group-hover:scale-105"
               />

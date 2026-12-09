@@ -8,6 +8,7 @@ import { Badge, buttonStyles, Drawer, LensPreview } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { isPhotoLost } from "@/lib/customization";
 import { formatPrice, localize } from "@/lib/format";
+import { isApiMediaUrl } from "@/lib/image";
 import { getPhotoUrl } from "@/lib/photo-store";
 import type { CartItem } from "@/types/cart";
 
@@ -194,6 +195,7 @@ export function CartDrawer() {
                         src={item.image}
                         alt={name}
                         fill
+                        unoptimized={isApiMediaUrl(item.image)}
                         sizes="96px"
                         className="object-cover"
                       />
@@ -259,6 +261,7 @@ export function CartDrawer() {
                         src={head.image}
                         alt={name}
                         fill
+                        unoptimized={isApiMediaUrl(head.image)}
                         sizes="80px"
                         className="object-cover"
                       />

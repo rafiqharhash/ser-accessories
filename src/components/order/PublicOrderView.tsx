@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge, Card, CardBody, CardHeader, CardTitle } from "@/components/ui";
 import { formatPrice, localize } from "@/lib/format";
+import { isApiMediaUrl } from "@/lib/image";
 import type { PublicOrderDTO } from "@/lib/orders/service";
 import { OrderTimeline } from "./OrderTimeline";
 
@@ -113,6 +114,7 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
                       src={item.image}
                       alt={name}
                       fill
+                      unoptimized={isApiMediaUrl(item.image)}
                       sizes="64px"
                       className="object-cover"
                     />

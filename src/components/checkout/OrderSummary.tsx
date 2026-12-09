@@ -16,6 +16,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { isPhotoLost } from "@/lib/customization";
 import { formatPrice, localize } from "@/lib/format";
+import { isApiMediaUrl } from "@/lib/image";
 import { getPhotoUrl } from "@/lib/photo-store";
 import type { CartItem } from "@/types/cart";
 
@@ -114,6 +115,7 @@ export function OrderSummary({
                       src={item.image}
                       alt={name}
                       fill
+                      unoptimized={isApiMediaUrl(item.image)}
                       sizes="64px"
                       className="object-cover"
                     />

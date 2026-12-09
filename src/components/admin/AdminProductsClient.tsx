@@ -349,6 +349,10 @@ export function AdminProductsClient({
                         <img
                           src={product.images[0] || "/logo.png"}
                           alt={name}
+                          width={48}
+                          height={48}
+                          loading="lazy"
+                          decoding="async"
                           className="size-12 shrink-0 border border-gold/25 object-cover"
                         />
                         <div className="min-w-0">

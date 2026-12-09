@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
+import { isApiMediaUrl } from "@/lib/image";
 
 export interface ProductGalleryProps {
   images: string[];
@@ -51,6 +52,7 @@ export function ProductGallery({ images, name, soldOut }: ProductGalleryProps) {
           alt={`${name} (${index + 1}/${images.length})`}
           fill
           priority={index === 0}
+          unoptimized={isApiMediaUrl(images[index])}
           sizes="(min-width: 1024px) 50vw, 100vw"
           style={{ transformOrigin: origin }}
           className={cn(
@@ -75,7 +77,14 @@ export function ProductGallery({ images, name, soldOut }: ProductGalleryProps) {
                   i === index ? "border-gold" : "border-gold/20 hover:border-gold/60",
                 )}
               >
-                <Image src={src} alt="" fill sizes="120px" className="object-cover" />
+                <Image
+                  src={src}
+                  alt=""
+                  fill
+                  unoptimized={isApiMediaUrl(src)}
+                  sizes="120px"
+                  className="object-cover"
+                />
               </button>
             </li>
           ))}

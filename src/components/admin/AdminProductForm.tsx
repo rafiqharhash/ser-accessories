@@ -543,6 +543,10 @@ export function AdminProductForm({ initialProduct }: AdminProductFormProps) {
                     <img
                       src={img.url}
                       alt={img.altEn || nameEn}
+                      width={80}
+                      height={80}
+                      loading="lazy"
+                      decoding="async"
                       className="size-20 shrink-0 border border-gold/25 object-cover"
                     />
                     <div className="grid flex-1 gap-2 sm:grid-cols-2">

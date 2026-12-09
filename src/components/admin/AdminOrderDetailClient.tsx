@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatPrice, localize } from "@/lib/format";
+import { isApiMediaUrl } from "@/lib/image";
 import type { AdminOrderDetailDTO } from "@/lib/orders/admin-service";
 import { requiresOwnerToCancel, requiresTransitionReason } from "@/lib/orders/workflow";
 import type { AdminRole } from "@/models/AdminUser";
@@ -318,6 +319,7 @@ export function AdminOrderDetailClient({
                             src={item.image}
                             alt={itemName}
                             fill
+                            unoptimized={isApiMediaUrl(item.image)}
                             sizes="80px"
                             className="object-cover"
                           />
