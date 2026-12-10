@@ -25,10 +25,8 @@ export function QuantityStepper({
   size = "md",
 }: QuantityStepperProps) {
   const locale = useLocale();
-  const button = cn(
-    "flex items-center justify-center text-gold transition-colors duration-300 hover:bg-gold/10 disabled:opacity-30 disabled:hover:bg-transparent",
-    size === "sm" ? "size-8" : "size-11",
-  );
+  const button =
+    "flex size-11 items-center justify-center text-gold transition-colors duration-300 hover:bg-gold/10 disabled:opacity-30 disabled:hover:bg-transparent";
 
   return (
     <div
@@ -47,7 +45,10 @@ export function QuantityStepper({
       </button>
       <output
         aria-live="polite"
-        className={cn("text-center text-cream", size === "sm" ? "w-8 text-sm" : "w-12")}
+        className={cn(
+          "text-center text-cream",
+          size === "sm" ? "w-10 text-base" : "w-12",
+        )}
       >
         {new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en").format(value)}
       </output>

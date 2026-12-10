@@ -302,7 +302,7 @@ export function AdminOrdersClient({
                     aria-pressed={active}
                     onClick={() => toggleStatus(status)}
                     className={cn(
-                      "border px-3 py-1.5 text-small transition-colors duration-200",
+                      "min-h-11 border px-3.5 py-2 text-small transition-colors duration-200",
                       active
                         ? "border-gold bg-gold/15 text-gold-light"
                         : "border-gold/25 text-cream/75 hover:border-gold/60",

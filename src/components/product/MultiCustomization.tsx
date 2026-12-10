@@ -99,7 +99,7 @@ export function MultiCustomization({
           onClick={() => onSelectIndex(Math.max(0, safeIndex - 1))}
           disabled={safeIndex === 0}
           aria-label={t("prevBracelet")}
-          className="flex size-9 items-center justify-center border border-gold/30 text-gold transition-colors duration-300 hover:border-gold hover:bg-gold/10 disabled:pointer-events-none disabled:opacity-35"
+          className="flex size-11 items-center justify-center border border-gold/30 text-gold transition-colors duration-300 hover:border-gold hover:bg-gold/10 disabled:pointer-events-none disabled:opacity-35"
         >
           <svg
             aria-hidden="true"
@@ -134,7 +134,7 @@ export function MultiCustomization({
           onClick={() => onSelectIndex(Math.min(drafts.length - 1, safeIndex + 1))}
           disabled={safeIndex === drafts.length - 1}
           aria-label={t("nextBracelet")}
-          className="flex size-9 items-center justify-center border border-gold/30 text-gold transition-colors duration-300 hover:border-gold hover:bg-gold/10 disabled:pointer-events-none disabled:opacity-35"
+          className="flex size-11 items-center justify-center border border-gold/30 text-gold transition-colors duration-300 hover:border-gold hover:bg-gold/10 disabled:pointer-events-none disabled:opacity-35"
         >
           <svg
             aria-hidden="true"
@@ -181,7 +181,7 @@ export function MultiCustomization({
               })}
               onClick={() => onSelectIndex(i)}
               className={cn(
-                "relative flex shrink-0 flex-col items-center gap-1.5 border px-2.5 py-2 transition-colors duration-300",
+                "relative flex min-h-11 min-w-12 shrink-0 flex-col items-center justify-center gap-1.5 border px-2.5 py-2 transition-colors duration-300",
                 selected
                   ? "border-gold bg-gold/15 text-gold-light"
                   : "border-gold/25 bg-ink/40 text-cream/75 hover:border-gold/60",

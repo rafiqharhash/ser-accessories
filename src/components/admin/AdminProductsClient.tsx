@@ -321,62 +321,74 @@ export function AdminProductsClient({
           </CardBody>
         </Card>
       ) : (
-        <div className="overflow-x-auto border border-gold/25 bg-charcoal">
-          <table className="w-full text-start text-sm">
-            <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
-              <tr>
-                <th className="px-4 py-3 text-start font-heading">{t("colProduct")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colCategory")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colPrice")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colStock")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colStatus")}</th>
-                <th className="px-4 py-3 text-end font-heading">{t("colActions")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gold/15">
-              {items.map((product) => {
-                const name = localize(product.name, locale);
-                const draftStock = stockDrafts[product.id];
-                const showSave =
-                  draftStock !== undefined && draftStock !== String(product.stock);
-                const canShowDelete = product.hasOrders || adminRole === "owner";
+        <>
+          {/* Mobile stacked cards */}
+          <ul className="space-y-3 md:hidden">
+            {items.map((product) => {
+              const name = localize(product.name, locale);
+              const draftStock = stockDrafts[product.id];
+              const showSave =
+                draftStock !== undefined && draftStock !== String(product.stock);
+              const canShowDelete = product.hasOrders || adminRole === "owner";
 
-                return (
-                  <tr key={product.id} className="hover:bg-gold/5">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
+              return (
+                <li key={product.id}>
+                  <Card>
+                    <CardBody className="space-y-4 py-4">
+                      <div className="flex items-start gap-3">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={product.images[0] || "/logo.png"}
                           alt={name}
-                          width={48}
-                          height={48}
+                          width={56}
+                          height={56}
                           loading="lazy"
                           decoding="async"
-                          className="size-12 shrink-0 border border-gold/25 object-cover"
+                          className="size-14 shrink-0 border border-gold/25 object-cover"
                         />
-                        <div className="min-w-0">
-                          <p className="truncate font-heading text-cream">{name}</p>
-                          <p dir="ltr" className="text-start text-small text-muted">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="truncate font-heading text-product text-cream">
+                            {name}
+                          </p>
+                          <p
+                            dir="ltr"
+                            className="truncate text-start text-small text-muted"
+                          >
                             {product.slug}
+                          </p>
+                          <p className="text-small text-cream/80">
+                            {tCat(product.category)} ·{" "}
+                            <span className="font-heading text-gold-light">
+                              {formatPrice(product.price, locale)}
+                            </span>
                           </p>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-cream/85">{tCat(product.category)}</td>
-                    <td className="px-4 py-3 font-heading whitespace-nowrap text-gold-light">
-                      {formatPrice(product.price, locale)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-2">
+
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant={product.active ? "success" : "muted"}>
+                          {product.active ? t("activeBadge") : t("archivedBadge")}
+                        </Badge>
+                        {product.featured && (
+                          <Badge variant="gold">{t("featuredBadge")}</Badge>
+                        )}
+                        {product.stock === 0 ? (
+                          <Badge variant="danger">{t("outOfStockBadge")}</Badge>
+                        ) : product.stock <= 3 ? (
+                          <Badge variant="gold">{t("lowStockBadge")}</Badge>
+                        ) : null}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gold/15 pt-3">
                         {product.hasVariantStock ? (
                           <span className="text-small text-cream">
-                            {product.stock} ({t("variantStockManaged")})
+                            {t("colStock")}: {product.stock} ({t("variantStockManaged")})
                           </span>
                         ) : (
-                          <>
+                          <div className="flex items-center gap-2">
                             <input
                               type="number"
+                              inputMode="numeric"
                               min={0}
                               dir="ltr"
                               aria-label={`${t("colStock")} ${name}`}
@@ -387,7 +399,7 @@ export function AdminProductsClient({
                                   [product.id]: event.target.value,
                                 }))
                               }
-                              className="w-20 border border-gold/30 bg-ink px-2 py-1 text-sm text-cream focus:border-gold focus:outline-none"
+                              className="min-h-11 w-24 border border-gold/30 bg-ink px-3 py-1.5 text-base text-cream focus:border-gold focus:outline-none"
                             />
                             {showSave && (
                               <Button
@@ -399,54 +411,175 @@ export function AdminProductsClient({
                                 {t("saveStock")}
                               </Button>
                             )}
-                          </>
+                          </div>
                         )}
-                        {product.stock === 0 ? (
-                          <Badge variant="danger">{t("outOfStockBadge")}</Badge>
-                        ) : product.stock <= 3 ? (
-                          <Badge variant="gold">{t("lowStockBadge")}</Badge>
-                        ) : null}
+
+                        <div className="flex flex-wrap gap-2">
+                          <Link
+                            href={`/admin/products/${product.id}`}
+                            className={buttonStyles("outline", "sm")}
+                          >
+                            {t("editAction")}
+                          </Link>
+                          {canShowDelete &&
+                            (product.hasOrders ||
+                              product.active ||
+                              adminRole === "owner") && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setPendingDelete(product)}
+                                className="text-red-300 hover:text-red-200"
+                              >
+                                {product.hasOrders
+                                  ? t("archiveAction")
+                                  : t("deleteAction")}
+                              </Button>
+                            )}
+                        </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge variant={product.active ? "success" : "muted"}>
-                          {product.active ? t("activeBadge") : t("archivedBadge")}
-                        </Badge>
-                        {product.featured && (
-                          <Badge variant="gold">{t("featuredBadge")}</Badge>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-end">
-                      <div className="inline-flex flex-wrap justify-end gap-2">
-                        <Link
-                          href={`/admin/products/${product.id}`}
-                          className={buttonStyles("outline", "sm")}
-                        >
-                          {t("editAction")}
-                        </Link>
-                        {canShowDelete &&
-                          (product.hasOrders ||
-                            product.active ||
-                            adminRole === "owner") && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setPendingDelete(product)}
-                              className="text-red-300 hover:text-red-200"
-                            >
-                              {product.hasOrders ? t("archiveAction") : t("deleteAction")}
-                            </Button>
+                    </CardBody>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto border border-gold/25 bg-charcoal md:block">
+            <table className="w-full text-start text-sm">
+              <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
+                <tr>
+                  <th className="px-4 py-3 text-start font-heading">{t("colProduct")}</th>
+                  <th className="px-4 py-3 text-start font-heading">
+                    {t("colCategory")}
+                  </th>
+                  <th className="px-4 py-3 text-start font-heading">{t("colPrice")}</th>
+                  <th className="px-4 py-3 text-start font-heading">{t("colStock")}</th>
+                  <th className="px-4 py-3 text-start font-heading">{t("colStatus")}</th>
+                  <th className="px-4 py-3 text-end font-heading">{t("colActions")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gold/15">
+                {items.map((product) => {
+                  const name = localize(product.name, locale);
+                  const draftStock = stockDrafts[product.id];
+                  const showSave =
+                    draftStock !== undefined && draftStock !== String(product.stock);
+                  const canShowDelete = product.hasOrders || adminRole === "owner";
+
+                  return (
+                    <tr key={product.id} className="hover:bg-gold/5">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={product.images[0] || "/logo.png"}
+                            alt={name}
+                            width={48}
+                            height={48}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-12 shrink-0 border border-gold/25 object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-heading text-cream">{name}</p>
+                            <p dir="ltr" className="text-start text-small text-muted">
+                              {product.slug}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-cream/85">
+                        {tCat(product.category)}
+                      </td>
+                      <td className="px-4 py-3 font-heading whitespace-nowrap text-gold-light">
+                        {formatPrice(product.price, locale)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {product.hasVariantStock ? (
+                            <span className="text-small text-cream">
+                              {product.stock} ({t("variantStockManaged")})
+                            </span>
+                          ) : (
+                            <>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                dir="ltr"
+                                aria-label={`${t("colStock")} ${name}`}
+                                value={draftStock ?? String(product.stock)}
+                                onChange={(event) =>
+                                  setStockDrafts((prev) => ({
+                                    ...prev,
+                                    [product.id]: event.target.value,
+                                  }))
+                                }
+                                className="min-h-11 w-20 border border-gold/30 bg-ink px-2 py-1 text-base text-cream focus:border-gold focus:outline-none"
+                              />
+                              {showSave && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={savingStockId === product.id}
+                                  onClick={() => void saveQuickStock(product)}
+                                >
+                                  {t("saveStock")}
+                                </Button>
+                              )}
+                            </>
                           )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          {product.stock === 0 ? (
+                            <Badge variant="danger">{t("outOfStockBadge")}</Badge>
+                          ) : product.stock <= 3 ? (
+                            <Badge variant="gold">{t("lowStockBadge")}</Badge>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge variant={product.active ? "success" : "muted"}>
+                            {product.active ? t("activeBadge") : t("archivedBadge")}
+                          </Badge>
+                          {product.featured && (
+                            <Badge variant="gold">{t("featuredBadge")}</Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-end">
+                        <div className="inline-flex flex-wrap justify-end gap-2">
+                          <Link
+                            href={`/admin/products/${product.id}`}
+                            className={buttonStyles("outline", "sm")}
+                          >
+                            {t("editAction")}
+                          </Link>
+                          {canShowDelete &&
+                            (product.hasOrders ||
+                              product.active ||
+                              adminRole === "owner") && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setPendingDelete(product)}
+                                className="text-red-300 hover:text-red-200"
+                              >
+                                {product.hasOrders
+                                  ? t("archiveAction")
+                                  : t("deleteAction")}
+                              </Button>
+                            )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {pagination.totalPages > 1 && (

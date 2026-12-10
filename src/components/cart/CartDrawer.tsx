@@ -195,6 +195,7 @@ export function CartDrawer() {
                         src={item.image}
                         alt={name}
                         fill
+                        loading="lazy"
                         unoptimized={isApiMediaUrl(item.image)}
                         sizes="96px"
                         className="object-cover"
@@ -214,7 +215,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => removeItem(item.id)}
                           aria-label={t("remove", { name })}
-                          className="text-muted transition-colors duration-300 hover:text-gold"
+                          className="-me-2 -mt-2 flex size-11 shrink-0 items-center justify-center text-muted transition-colors duration-300 hover:text-gold"
                         >
                           <RemoveIcon />
                         </button>
@@ -261,6 +262,7 @@ export function CartDrawer() {
                         src={head.image}
                         alt={name}
                         fill
+                        loading="lazy"
                         unoptimized={isApiMediaUrl(head.image)}
                         sizes="80px"
                         className="object-cover"
@@ -292,7 +294,7 @@ export function CartDrawer() {
                               type="button"
                               onClick={() => removeItem(item.id)}
                               aria-label={t("remove", { name: `${name} ${label}` })}
-                              className="text-muted transition-colors duration-300 hover:text-gold"
+                              className="-me-2 flex size-11 shrink-0 items-center justify-center text-muted transition-colors duration-300 hover:text-gold"
                             >
                               <RemoveIcon />
                             </button>

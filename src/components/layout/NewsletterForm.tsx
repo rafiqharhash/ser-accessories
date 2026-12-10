@@ -39,6 +39,7 @@ export function NewsletterForm() {
           id={id}
           name="email"
           type="email"
+          inputMode="email"
           autoComplete="email"
           label={t("label")}
           placeholder={t("placeholder")}

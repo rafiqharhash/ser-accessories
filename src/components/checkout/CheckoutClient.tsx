@@ -436,6 +436,7 @@ export function CheckoutClient({ zones, settings }: CheckoutClientProps) {
                 <div>
                   <Input
                     type="tel"
+                    inputMode="numeric"
                     dir="ltr"
                     className="text-start"
                     label={t("phoneLabel")}
@@ -454,6 +455,7 @@ export function CheckoutClient({ zones, settings }: CheckoutClientProps) {
 
                 <Input
                   type="email"
+                  inputMode="email"
                   dir="ltr"
                   className="text-start"
                   label={t("emailLabel")}
@@ -471,6 +473,7 @@ export function CheckoutClient({ zones, settings }: CheckoutClientProps) {
               <Select
                 label={t("governorateLabel")}
                 placeholder={t("governoratePlaceholder")}
+                autoComplete="address-level1"
                 value={governorate}
                 onChange={(event) => {
                   setGovernorate(event.target.value);

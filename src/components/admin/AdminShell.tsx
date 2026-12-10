@@ -199,7 +199,7 @@ export function AdminShell({ admin, initialReviewCount, children }: AdminShellPr
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={tNav("menu")}
-              className="flex size-10 items-center justify-center border border-gold/30 text-gold transition-colors hover:border-gold lg:hidden"
+              className="flex size-11 items-center justify-center border border-gold/30 text-gold transition-colors hover:border-gold lg:hidden"
             >
               <svg
                 aria-hidden="true"

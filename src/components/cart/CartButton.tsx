@@ -12,7 +12,7 @@ export function CartButton() {
       type="button"
       onClick={openCart}
       aria-label={t("cart")}
-      className="relative flex size-10 items-center justify-center text-gold transition-colors duration-300 hover:text-gold-light"
+      className="relative flex size-11 items-center justify-center text-gold transition-colors duration-300 hover:text-gold-light"
     >
       <svg
         aria-hidden="true"

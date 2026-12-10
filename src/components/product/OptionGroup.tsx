@@ -32,7 +32,7 @@ export function OptionGroup<T extends string>({
             />
             <span
               className={cn(
-                "block min-w-12 border border-gold/30 px-4 py-2 text-center text-sm text-cream/80 transition-colors duration-300",
+                "flex min-h-11 min-w-12 items-center justify-center border border-gold/30 px-4 py-2.5 text-center text-sm text-cream/80 transition-colors duration-300",
                 "hover:border-gold/70 hover:text-gold",
                 "peer-checked:border-gold peer-checked:bg-gold/15 peer-checked:text-gold-light",
                 "peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-gold-light",

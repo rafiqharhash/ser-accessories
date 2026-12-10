@@ -97,7 +97,7 @@ export function Catalog({ products, initialCategory }: CatalogProps) {
         ) : (
           <ul
             aria-label={t("resultsLabel")}
-            className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3"
+            className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3"
           >
             {results.map((product, index) => (
               <li key={product.id}>

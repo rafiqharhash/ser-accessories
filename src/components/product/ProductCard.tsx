@@ -34,6 +34,8 @@ export function ProductCard({ product, priority }: ProductCardProps) {
             alt={name}
             fill
             priority={priority}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
             unoptimized={isApiMediaUrl(primary)}
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             className={`object-cover transition-all duration-700 ${
@@ -47,6 +49,7 @@ export function ProductCard({ product, priority }: ProductCardProps) {
               src={secondary}
               alt=""
               fill
+              loading="lazy"
               unoptimized={isApiMediaUrl(secondary)}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
               className="object-cover opacity-0 transition-opacity duration-700 group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -68,7 +71,7 @@ export function ProductCard({ product, priority }: ProductCardProps) {
             )}
           </div>
         </div>
-        <div className="space-y-2 p-4">
+        <div className="space-y-1.5 p-3 sm:space-y-2 sm:p-4">
           <h3 className="text-product leading-snug font-semibold break-words text-cream transition-colors duration-300 group-hover:text-gold rtl:font-bold">
             {name}
           </h3>

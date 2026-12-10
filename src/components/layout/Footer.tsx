@@ -57,7 +57,7 @@ export function Footer() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-cream/85 transition-colors duration-300 hover:text-gold-light"
+                    className="inline-flex min-h-11 items-center text-cream/85 transition-colors duration-300 hover:text-gold-light"
                   >
                     {link.label}
                   </Link>
@@ -69,7 +69,7 @@ export function Footer() {
       </div>
 
       <div className="gold-line" />
-      <p className="px-6 py-6 text-center text-small text-cream/75">
+      <p className="px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-small text-cream/75">
         {t("Footer.rights", { year })}
       </p>
     </footer>

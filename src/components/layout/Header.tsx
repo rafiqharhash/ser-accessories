@@ -11,14 +11,15 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-gold/30 bg-ink/90 backdrop-blur">
-      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-6 px-6">
-        <Link href="/" className="flex items-center gap-3">
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-4 sm:gap-6 sm:px-6">
+        <Link href="/" className="flex min-h-11 items-center gap-3">
           <Image
             src="/logo.png"
             alt={t("Brand.logoAlt")}
             width={44}
             height={44}
             priority
+            fetchPriority="high"
             className="size-11 object-contain"
           />
           <span className="hidden font-heading text-product font-semibold text-gold sm:inline ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold">

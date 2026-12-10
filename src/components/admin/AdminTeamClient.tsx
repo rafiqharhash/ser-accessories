@@ -208,71 +208,135 @@ export function AdminTeamClient({
         <CardHeader>
           <CardTitle>{t("membersCard")}</CardTitle>
         </CardHeader>
-        <CardBody className="overflow-x-auto pb-6">
-          <table className="w-full text-start text-sm">
-            <thead className="border-b border-gold/25 text-small text-gold-light">
-              <tr>
-                <th className="py-3 text-start font-heading">{t("colMember")}</th>
-                <th className="py-3 text-start font-heading">{t("colRole")}</th>
-                <th className="py-3 text-start font-heading">{t("colStatus")}</th>
-                <th className="py-3 text-end font-heading">{t("colActions")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gold/15">
-              {members.map((member) => (
-                <tr key={member.id}>
-                  <td className="py-3">
-                    <p className="text-cream">{member.name}</p>
-                    <p dir="ltr" className="text-start text-small text-muted">
+        <CardBody className="pb-6">
+          {/* Mobile stacked cards */}
+          <ul className="space-y-3 md:hidden">
+            {members.map((member) => (
+              <li
+                key={member.id}
+                className="space-y-3 border border-gold/25 bg-ink/50 p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-heading text-cream">{member.name}</p>
+                    <p dir="ltr" className="truncate text-start text-small text-muted">
                       {member.email}
                     </p>
-                  </td>
-                  <td className="py-3">
-                    <Badge variant={member.role === "owner" ? "gold" : "outline"}>
-                      {tRoles(member.role)}
-                    </Badge>
-                  </td>
-                  <td className="py-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge variant={member.active ? "success" : "danger"}>
-                        {member.active ? t("active") : t("disabled")}
-                      </Badge>
-                      {member.mustChangePassword && (
-                        <Badge variant="muted">{t("mustChangeBadge")}</Badge>
-                      )}
+                  </div>
+                  <Badge variant={member.role === "owner" ? "gold" : "outline"}>
+                    {tRoles(member.role)}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant={member.active ? "success" : "danger"}>
+                    {member.active ? t("active") : t("disabled")}
+                  </Badge>
+                  {member.mustChangePassword && (
+                    <Badge variant="muted">{t("mustChangeBadge")}</Badge>
+                  )}
+                </div>
+
+                <div className="border-t border-gold/15 pt-3">
+                  {member.role === "owner" ? (
+                    <span className="text-small text-muted">{t("ownerProtected")}</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={updatingId === member.id}
+                        onClick={() => void toggleActive(member)}
+                      >
+                        {member.active ? t("disable") : t("enable")}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setResetTarget(member);
+                          setNewPassword("");
+                          setResetError(undefined);
+                        }}
+                      >
+                        {t("resetPassword")}
+                      </Button>
                     </div>
-                  </td>
-                  <td className="py-3 text-end">
-                    {member.role === "owner" ? (
-                      <span className="text-small text-muted">{t("ownerProtected")}</span>
-                    ) : (
-                      <div className="inline-flex flex-wrap justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={updatingId === member.id}
-                          onClick={() => void toggleActive(member)}
-                        >
-                          {member.active ? t("disable") : t("enable")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setResetTarget(member);
-                            setNewPassword("");
-                            setResetError(undefined);
-                          }}
-                        >
-                          {t("resetPassword")}
-                        </Button>
-                      </div>
-                    )}
-                  </td>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-start text-sm">
+              <thead className="border-b border-gold/25 text-small text-gold-light">
+                <tr>
+                  <th className="py-3 text-start font-heading">{t("colMember")}</th>
+                  <th className="py-3 text-start font-heading">{t("colRole")}</th>
+                  <th className="py-3 text-start font-heading">{t("colStatus")}</th>
+                  <th className="py-3 text-end font-heading">{t("colActions")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gold/15">
+                {members.map((member) => (
+                  <tr key={member.id}>
+                    <td className="py-3">
+                      <p className="text-cream">{member.name}</p>
+                      <p dir="ltr" className="text-start text-small text-muted">
+                        {member.email}
+                      </p>
+                    </td>
+                    <td className="py-3">
+                      <Badge variant={member.role === "owner" ? "gold" : "outline"}>
+                        {tRoles(member.role)}
+                      </Badge>
+                    </td>
+                    <td className="py-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant={member.active ? "success" : "danger"}>
+                          {member.active ? t("active") : t("disabled")}
+                        </Badge>
+                        {member.mustChangePassword && (
+                          <Badge variant="muted">{t("mustChangeBadge")}</Badge>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-3 text-end">
+                      {member.role === "owner" ? (
+                        <span className="text-small text-muted">
+                          {t("ownerProtected")}
+                        </span>
+                      ) : (
+                        <div className="inline-flex flex-wrap justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={updatingId === member.id}
+                            onClick={() => void toggleActive(member)}
+                          >
+                            {member.active ? t("disable") : t("enable")}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setResetTarget(member);
+                              setNewPassword("");
+                              setResetError(undefined);
+                            }}
+                          >
+                            {t("resetPassword")}
+                          </Button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </CardBody>
       </Card>
 

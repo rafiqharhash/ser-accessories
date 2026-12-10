@@ -796,6 +796,8 @@
     "gallery": {
       "label": "Product images",
       "thumbnail": "Show image {number}",
+      "prevImage": "Previous image",
+      "nextImage": "Next image",
       "zoomIn": "Click or tap the image to zoom",
       "zoomOut": "Click or tap to zoom out"
     },
@@ -814,6 +816,7 @@
       "removePhoto": "Remove photo",
       "invalidFile": "Please choose an image file.",
       "tooLarge": "This image is too large. Please choose a file under 10 MB.",
+      "unsupportedHeic": "This HEIC/HEIF image could not be decoded on your browser. Please choose a JPG or PNG image, or convert it in Photos first.",
       "readError": "We could not read this image. Please try another one.",
       "privacy": "Your photo stays on your device until checkout.",
       "preview": "Live preview",
@@ -940,6 +943,7 @@
     "uploadErrors": {
       "INVALID_TYPE": "Unsupported file format. Please choose JPG, PNG, WebP, or PDF (images only for custom bracelets).",
       "TOO_LARGE": "File exceeds the maximum allowed size.",
+      "UNSUPPORTED_HEIC": "HEIC/HEIF images are not supported by this browser. Please select or export as JPG or PNG.",
       "RATE_LIMITED": "Too many upload attempts. Please wait a moment and try again.",
       "UPLOAD_FAILED": "Upload failed. Check your connection and retry."
     },
@@ -1033,5 +1037,9 @@
     "notFound": "We couldn't find an order matching those details. Please double-check your order number and mobile number.",
     "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
     "genericError": "Unable to check order status right now. Please try again."
+  },
+  "FloatingWhatsApp": {
+    "label": "Chat on WhatsApp",
+    "prefill": "Hello Ser Accessories, I have a question about a piece."
   }
 }

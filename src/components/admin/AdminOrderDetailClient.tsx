@@ -319,6 +319,7 @@ export function AdminOrderDetailClient({
                             src={item.image}
                             alt={itemName}
                             fill
+                            loading="lazy"
                             unoptimized={isApiMediaUrl(item.image)}
                             sizes="80px"
                             className="object-cover"
@@ -480,6 +481,10 @@ export function AdminOrderDetailClient({
                             <img
                               src={item.url}
                               alt={t("previousReceiptLabel")}
+                              width={240}
+                              height={144}
+                              loading="lazy"
+                              decoding="async"
                               className="max-h-36 border border-gold/20 object-contain"
                             />
                           )}

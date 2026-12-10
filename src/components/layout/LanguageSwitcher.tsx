@@ -31,7 +31,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
               aria-label={t("switchTo", { language: t(target) })}
               onClick={() => router.replace(pathname, { locale: target })}
               className={cn(
-                "px-2 py-1 transition-colors duration-300",
+                "inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-2 transition-colors duration-300",
                 active ? "text-gold" : "text-cream/70 hover:text-gold-light",
               )}
             >

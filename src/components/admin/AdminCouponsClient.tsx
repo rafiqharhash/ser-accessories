@@ -189,54 +189,52 @@ export function AdminCouponsClient({
           </CardBody>
         </Card>
       ) : (
-        <div className="overflow-x-auto border border-gold/25 bg-charcoal">
-          <table className="w-full text-start text-sm">
-            <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
-              <tr>
-                <th className="px-4 py-3 text-start font-heading">{t("colCode")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colDiscount")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colMin")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colUsage")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colExpires")}</th>
-                <th className="px-4 py-3 text-start font-heading">{t("colStatus")}</th>
-                <th className="px-4 py-3 text-end font-heading">{t("colActions")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gold/15">
-              {coupons.map((coupon) => (
-                <tr key={coupon.id} className="hover:bg-gold/5">
-                  <td
-                    dir="ltr"
-                    className="px-4 py-3 text-start font-heading text-gold-light"
-                  >
-                    {coupon.code}
-                  </td>
-                  <td className="px-4 py-3 text-cream">
-                    {coupon.type === "percent"
-                      ? `${coupon.value}%`
-                      : formatPrice(coupon.value, locale)}
-                  </td>
-                  <td className="px-4 py-3 text-cream/80">
-                    {coupon.minSubtotal !== undefined
-                      ? formatPrice(coupon.minSubtotal, locale)
-                      : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-cream/85">
-                    {coupon.usedCount} /{" "}
-                    {coupon.usageLimit !== undefined ? coupon.usageLimit : t("unlimited")}
-                  </td>
-                  <td className="px-4 py-3 text-small text-muted">
-                    {coupon.expiresAt
-                      ? dateFmt.format(new Date(coupon.expiresAt))
-                      : t("noExpiry")}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={coupon.active ? "success" : "muted"}>
-                      {coupon.active ? t("active") : t("inactive")}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-end">
-                    <div className="inline-flex flex-wrap justify-end gap-2">
+        <>
+          {/* Mobile stacked cards */}
+          <ul className="space-y-3 md:hidden">
+            {coupons.map((coupon) => (
+              <li key={coupon.id}>
+                <Card>
+                  <CardBody className="space-y-3 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        dir="ltr"
+                        className="font-heading text-product font-semibold text-gold-light"
+                      >
+                        {coupon.code}
+                      </span>
+                      <Badge variant={coupon.active ? "success" : "muted"}>
+                        {coupon.active ? t("active") : t("inactive")}
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-small text-cream/85">
+                      <span>
+                        {t("colDiscount")}:{" "}
+                        {coupon.type === "percent"
+                          ? `${coupon.value}%`
+                          : formatPrice(coupon.value, locale)}
+                      </span>
+                      <span>
+                        {t("colUsage")}: {coupon.usedCount} /{" "}
+                        {coupon.usageLimit !== undefined
+                          ? coupon.usageLimit
+                          : t("unlimited")}
+                      </span>
+                      <span>
+                        {t("colMin")}:{" "}
+                        {coupon.minSubtotal !== undefined
+                          ? formatPrice(coupon.minSubtotal, locale)
+                          : "—"}
+                      </span>
+                      <span className="text-muted">
+                        {coupon.expiresAt
+                          ? dateFmt.format(new Date(coupon.expiresAt))
+                          : t("noExpiry")}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gold/15 pt-3">
                       <Button
                         variant="outline"
                         size="sm"
@@ -245,7 +243,7 @@ export function AdminCouponsClient({
                         {t("edit")}
                       </Button>
                       {coupon.usedCount > 0 ? (
-                        <span className="self-center text-small text-muted">
+                        <span className="text-small text-muted">
                           {t("usedDeleteHint")}
                         </span>
                       ) : (
@@ -259,12 +257,94 @@ export function AdminCouponsClient({
                         </Button>
                       )}
                     </div>
-                  </td>
+                  </CardBody>
+                </Card>
+              </li>
+            ))}
+          </ul>
+
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto border border-gold/25 bg-charcoal md:block">
+            <table className="w-full text-start text-sm">
+              <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
+                <tr>
+                  <th className="px-4 py-3 text-start font-heading">{t("colCode")}</th>
+                  <th className="px-4 py-3 text-start font-heading">
+                    {t("colDiscount")}
+                  </th>
+                  <th className="px-4 py-3 text-start font-heading">{t("colMin")}</th>
+                  <th className="px-4 py-3 text-start font-heading">{t("colUsage")}</th>
+                  <th className="px-4 py-3 text-start font-heading">{t("colExpires")}</th>
+                  <th className="px-4 py-3 text-start font-heading">{t("colStatus")}</th>
+                  <th className="px-4 py-3 text-end font-heading">{t("colActions")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-gold/15">
+                {coupons.map((coupon) => (
+                  <tr key={coupon.id} className="hover:bg-gold/5">
+                    <td
+                      dir="ltr"
+                      className="px-4 py-3 text-start font-heading text-gold-light"
+                    >
+                      {coupon.code}
+                    </td>
+                    <td className="px-4 py-3 text-cream">
+                      {coupon.type === "percent"
+                        ? `${coupon.value}%`
+                        : formatPrice(coupon.value, locale)}
+                    </td>
+                    <td className="px-4 py-3 text-cream/80">
+                      {coupon.minSubtotal !== undefined
+                        ? formatPrice(coupon.minSubtotal, locale)
+                        : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-cream/85">
+                      {coupon.usedCount} /{" "}
+                      {coupon.usageLimit !== undefined
+                        ? coupon.usageLimit
+                        : t("unlimited")}
+                    </td>
+                    <td className="px-4 py-3 text-small text-muted">
+                      {coupon.expiresAt
+                        ? dateFmt.format(new Date(coupon.expiresAt))
+                        : t("noExpiry")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant={coupon.active ? "success" : "muted"}>
+                        {coupon.active ? t("active") : t("inactive")}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-end">
+                      <div className="inline-flex flex-wrap justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEdit(coupon)}
+                        >
+                          {t("edit")}
+                        </Button>
+                        {coupon.usedCount > 0 ? (
+                          <span className="self-center text-small text-muted">
+                            {t("usedDeleteHint")}
+                          </span>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-300"
+                            onClick={() => setPendingDelete(coupon)}
+                          >
+                            {t("delete")}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <Modal

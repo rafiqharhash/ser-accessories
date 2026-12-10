@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, buttonStyles, Input, LensPreview } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { Draft } from "@/lib/customization";
-import { ImageProcessingError, validatePhoto } from "@/lib/image";
+import { ImageProcessingError, prepareCustomizerPhoto } from "@/lib/image";
 import { addPhoto, getPhotoUrl } from "@/lib/photo-store";
 import type { ProductCustomization } from "@/types/product";
 
@@ -41,8 +41,8 @@ export function CustomizationEditor({
     if (!file) return;
     setError(undefined);
     try {
-      await validatePhoto(file);
-      const photoId = addPhoto(file);
+      const prepared = await prepareCustomizerPhoto(file);
+      const photoId = addPhoto(prepared);
       onChange({ type: "photo", text: "", photoId });
     } catch (caught) {
       const code = caught instanceof ImageProcessingError ? caught.code : "readError";
@@ -76,7 +76,7 @@ export function CustomizationEditor({
               aria-pressed={draft.type === item}
               onClick={() => switchMode(item)}
               className={cn(
-                "px-4 py-2 text-sm transition-colors duration-300",
+                "min-h-11 px-4 py-2 text-sm transition-colors duration-300",
                 draft.type === item
                   ? "bg-gold/15 text-gold-light"
                   : "text-cream/70 hover:text-gold",
@@ -110,7 +110,7 @@ export function CustomizationEditor({
               ref={fileInput}
               id={`${idPrefix}-photo`}
               type="file"
-              accept="image/*"
+              accept="image/*,.heic,.heif"
               className="peer sr-only"
               onChange={(event) => onFile(event.target.files?.[0])}
             />
@@ -151,7 +151,7 @@ export function CustomizationEditor({
           photo={photoUrl}
           alt={t("previewAlt")}
           emptyLabel={t("previewEmpty")}
-          className="mx-auto max-w-sm"
+          className="mx-auto max-w-56 sm:max-w-sm"
         />
       </div>
     </div>

@@ -43,7 +43,7 @@ export function Drawer({
         if (event.target === ref.current) onClose();
       }}
       className={cn(
-        "my-0 h-dvh max-h-dvh w-full max-w-md border-gold/40 bg-charcoal p-0 text-cream",
+        "my-0 h-dvh max-h-dvh w-full max-w-full border-gold/40 bg-charcoal p-0 text-cream sm:max-w-md",
         "backdrop:bg-ink/70 backdrop:backdrop-blur-sm",
         side === "end"
           ? "ms-auto me-0 border-s open:animate-slide-in-end rtl:open:animate-slide-in-start"
@@ -52,7 +52,7 @@ export function Drawer({
       )}
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-4 border-b border-gold/25 px-6 py-5">
+        <div className="flex items-center justify-between gap-4 border-b border-gold/25 px-5 py-4 sm:px-6 sm:py-5">
           <h2 className="text-product font-semibold text-gold-light ltr:tracking-[0.04em] rtl:font-bold">
             {title}
           </h2>
@@ -60,7 +60,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="text-muted transition-colors duration-300 hover:text-gold"
+            className="-me-2 flex size-11 items-center justify-center text-muted transition-colors duration-300 hover:text-gold"
           >
             <svg
               aria-hidden="true"
@@ -74,8 +74,12 @@ export function Drawer({
             </svg>
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-6">{children}</div>
-        {footer && <div className="border-t border-gold/25 px-6 py-5">{footer}</div>}
+        <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-6">{children}</div>
+        {footer && (
+          <div className="border-t border-gold/25 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5">
+            {footer}
+          </div>
+        )}
       </div>
     </dialog>
   );

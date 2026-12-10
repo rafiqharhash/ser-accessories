@@ -56,7 +56,7 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
   const jsonLd = buildProductJsonLd(product, locale as Locale);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-28 sm:px-6 lg:py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

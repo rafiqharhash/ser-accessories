@@ -114,6 +114,7 @@ export function PublicOrderView({ order }: { order: PublicOrderDTO }) {
                       src={item.image}
                       alt={name}
                       fill
+                      loading="lazy"
                       unoptimized={isApiMediaUrl(item.image)}
                       sizes="64px"
                       className="object-cover"

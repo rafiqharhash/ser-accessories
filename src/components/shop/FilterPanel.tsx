@@ -41,7 +41,7 @@ export function FilterPanel({
                 aria-pressed={active}
                 onClick={() => onChange({ category })}
                 className={cn(
-                  "border px-4 py-2 text-sm transition-colors duration-300",
+                  "min-h-11 border px-4 py-2.5 text-sm transition-colors duration-300",
                   active
                     ? "border-gold bg-gold/15 text-gold-light"
                     : "border-gold/25 text-cream/80 hover:border-gold/60 hover:text-gold",
@@ -82,7 +82,7 @@ export function FilterPanel({
 
       <label
         htmlFor={`${idPrefix}-stock`}
-        className="flex cursor-pointer items-center gap-3 text-cream/90"
+        className="flex min-h-11 cursor-pointer items-center gap-3 text-cream/90"
       >
         <input
           id={`${idPrefix}-stock`}

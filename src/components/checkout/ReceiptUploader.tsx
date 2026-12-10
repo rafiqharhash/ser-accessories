@@ -88,7 +88,7 @@ export function ReceiptUploader({ receiptKey, onChange, error }: ReceiptUploader
           ref={fileInputRef}
           id={inputId}
           type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
+          accept="image/*,.heic,.heif,application/pdf"
           className="peer sr-only"
           onChange={(event) => handleFileSelect(event.target.files?.[0])}
         />
@@ -143,10 +143,16 @@ export function ReceiptUploader({ receiptKey, onChange, error }: ReceiptUploader
             <img
               src={previewUrl}
               alt={file.name}
+              width={64}
+              height={64}
+              loading="lazy"
+              decoding="async"
               className="size-16 border border-gold/25 object-cover"
             />
           ) : (
-            <Badge variant="outline">PDF</Badge>
+            <Badge variant="outline">
+              {file.type === "application/pdf" ? "PDF" : "IMG"}
+            </Badge>
           )}
           <div className="min-w-0 flex-1 space-y-1">
             <p className="truncate text-sm text-cream">{file.name}</p>

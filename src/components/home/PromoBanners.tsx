@@ -29,6 +29,7 @@ export async function PromoBanners() {
                 src={banner.image}
                 alt={title}
                 fill
+                loading="lazy"
                 unoptimized={isApiMediaUrl(banner.image)}
                 sizes={banners.length === 1 ? "100vw" : "(min-width: 768px) 50vw, 100vw"}
                 className="object-cover transition-transform duration-700 group-hover:scale-105"

@@ -13,8 +13,14 @@ import {
   MAX_DIFFERENT_DESIGNS,
   type Draft,
 } from "@/lib/customization";
-import { discountPercent, localize, LOW_STOCK_THRESHOLD } from "@/lib/format";
+import {
+  discountPercent,
+  formatPrice,
+  localize,
+  LOW_STOCK_THRESHOLD,
+} from "@/lib/format";
 import { setDraftPins } from "@/lib/photo-store";
+import { useKeyboardOpen } from "@/lib/use-keyboard-open";
 import type { ColorKey, MaterialKey, Product } from "@/types/product";
 import { CustomizationEditor } from "./CustomizationEditor";
 import { MultiCustomization } from "./MultiCustomization";
@@ -35,6 +41,7 @@ export function ProductDetails({ product }: { product: Product }) {
   const tc = useTranslations("Colors");
   const tCard = useTranslations("Card");
   const locale = useLocale();
+  const keyboardOpen = useKeyboardOpen();
   const { addItem, addItems } = useCart();
   const { toast } = useToast();
   const uid = useId();
@@ -310,7 +317,7 @@ export function ProductDetails({ product }: { product: Product }) {
                       aria-pressed={designMode === "same"}
                       onClick={() => handleModeChange("same")}
                       className={cn(
-                        "px-4 py-2.5 text-sm transition-colors duration-300",
+                        "min-h-11 px-4 py-2.5 text-sm transition-colors duration-300",
                         designMode === "same"
                           ? "bg-gold/15 text-gold-light"
                           : "text-cream/75 hover:text-gold",
@@ -324,7 +331,7 @@ export function ProductDetails({ product }: { product: Product }) {
                       disabled={quantity > MAX_DIFFERENT_DESIGNS}
                       onClick={() => handleModeChange("different")}
                       className={cn(
-                        "border-t border-gold/30 px-4 py-2.5 text-sm transition-colors duration-300 sm:border-s sm:border-t-0",
+                        "min-h-11 border-t border-gold/30 px-4 py-2.5 text-sm transition-colors duration-300 sm:border-s sm:border-t-0",
                         "disabled:pointer-events-none disabled:opacity-40",
                         designMode === "different"
                           ? "bg-gold/15 text-gold-light"
@@ -403,7 +410,7 @@ export function ProductDetails({ product }: { product: Product }) {
                       type="button"
                       aria-label={tCustomize("jumpToBracelet", { number: index + 1 })}
                       onClick={() => jumpToBracelet(index)}
-                      className="border border-gold/50 px-3 py-1 font-heading text-small font-semibold text-gold-light transition-colors hover:border-gold hover:bg-gold/10"
+                      className="min-h-11 border border-gold/50 px-3.5 py-1.5 font-heading text-small font-semibold text-gold-light transition-colors hover:border-gold hover:bg-gold/10"
                     >
                       {tCustomize("designNumber", { number: index + 1 })}
                     </button>
@@ -467,6 +474,35 @@ export function ProductDetails({ product }: { product: Product }) {
               })
             : null}
       </Modal>
+
+      {/* Mobile sticky Add-to-Cart bar (hidden while on-screen keyboard is active) */}
+      {!keyboardOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gold/30 bg-ink/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden print:hidden">
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate font-heading text-price font-semibold text-gold-light rtl:font-bold">
+                {formatPrice(product.price * quantity, locale)}
+              </p>
+              {quantity > 1 && (
+                <p className="text-small text-muted">
+                  ×{" "}
+                  {new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en").format(
+                    quantity,
+                  )}
+                </p>
+              )}
+            </div>
+            <Button
+              size="md"
+              className="min-w-40 shrink-0"
+              disabled={addDisabled}
+              onClick={addToCart}
+            >
+              {soldOut ? t("outOfStock") : t("addToCart")}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -185,6 +185,15 @@ src/
 - Use logical utilities only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) so components are RTL-safe.
 - No hardcoded UI strings — add keys to **both** `src/messages/ar.json` and `src/messages/en.json`.
 
+## Mobile QA checklist (360px / 390px / 430px · `ar` RTL & `en`)
+
+- **Layout & horizontal overflow:** Open Home, `/shop`, `/product/[slug]`, `/checkout`, `/track`, `/admin/orders`, `/admin/products`, `/admin/shipping`, `/admin/coupons`, and `/admin/team` at `360×800`, `390×844`, and `430×932` in both `ar` and `en` — verify zero horizontal overflow, 2-column shop grid, full-width cart drawer, and stacked admin cards below `md`.
+- **Touch targets & keyboards:** Verify header buttons, language switcher, cart/modal close buttons, quantity steppers, variant chips, and admin controls are all `>= 44×44px`, phone fields open a numeric keypad (`type="tel"`, `inputMode="numeric"`), email uses `inputMode="email"`, all inputs use `>= 16px` font size (no iOS zoom), and sticky bottom bars hide when the keyboard is open.
+- **Product page & one-handed customization:** Swipe left/right across multi-image product galleries (respecting RTL direction), verify the sticky bottom Add-to-Cart bar shows live price/quantity above safe-area insets, and confirm the bracelet lens customizer works comfortably one-handed.
+- **iOS safe areas & viewport:** Confirm `viewport-fit=cover`, `env(safe-area-inset-bottom)` clearance on sticky bars/drawer/footer, and `dvh` sizing (zero `100vh`).
+- **Phone uploads & compression:** Test camera capture, gallery selection, HEIC conversion (or clear `UNSUPPORTED_HEIC` message on browsers lacking HEIC decode), receipt/custom photo downscaling (`<= 2000px` JPEG ~0.85), and admin product/banner downscaling (`<= 1600px` WebP ~0.85).
+- **Performance & WhatsApp FAB:** Verify hero logo uses `fetchPriority="high"`, below-the-fold images lazy-load cleanly with zero CLS, `prefers-reduced-motion` is respected, and the floating WhatsApp button hides when `whatsappNumber` is unset or keyboard is open and stays above the sticky Add-to-Cart bar on product pages.
+
 ## Publishing to GitHub
 
 ```bash

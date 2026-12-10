@@ -56,7 +56,7 @@ export function Modal({
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="text-muted transition-colors duration-300 hover:text-gold"
+          className="-me-2 flex size-11 items-center justify-center text-muted transition-colors duration-300 hover:text-gold"
         >
           <svg
             aria-hidden="true"

@@ -503,7 +503,7 @@ export function AdminProductForm({ initialProduct }: AdminProductFormProps) {
                 id={uploadInputId}
                 type="file"
                 multiple
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*,.heic,.heif"
                 className="peer sr-only"
                 onChange={(event) => {
                   void handleImageUpload(event.target.files);

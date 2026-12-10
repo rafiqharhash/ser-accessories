@@ -115,6 +115,7 @@ export function OrderSummary({
                       src={item.image}
                       alt={name}
                       fill
+                      loading="lazy"
                       unoptimized={isApiMediaUrl(item.image)}
                       sizes="64px"
                       className="object-cover"
@@ -228,6 +229,8 @@ export function OrderSummary({
               <Input
                 label={t("couponLabel")}
                 placeholder={t("couponPlaceholder")}
+                autoComplete="off"
+                autoCapitalize="characters"
                 value={couponInput}
                 onChange={(event) => {
                   setCouponInput(event.target.value);

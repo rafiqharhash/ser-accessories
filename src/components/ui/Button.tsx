@@ -22,9 +22,9 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-10 px-4 text-small",
-  md: "h-11 px-6 text-base",
-  lg: "h-14 px-8 sm:px-10 text-body",
+  sm: "min-h-11 px-4 text-small",
+  md: "min-h-11 px-6 text-base",
+  lg: "min-h-14 px-8 sm:px-10 text-body",
 };
 
 /** Class helper so links (e.g. next-intl <Link>) can look like buttons. */

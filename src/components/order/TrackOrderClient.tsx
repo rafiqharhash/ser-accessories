@@ -83,6 +83,8 @@ export function TrackOrderClient() {
               <Input
                 dir="ltr"
                 className="text-start uppercase"
+                autoComplete="off"
+                autoCapitalize="characters"
                 label={t("orderNumberLabel")}
                 placeholder={t("orderNumberPlaceholder")}
                 value={orderNumber}
@@ -94,6 +96,8 @@ export function TrackOrderClient() {
               />
               <Input
                 type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
                 dir="ltr"
                 className="text-start"
                 label={t("phoneLabel")}

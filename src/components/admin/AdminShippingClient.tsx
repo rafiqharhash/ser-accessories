@@ -168,7 +168,81 @@ export function AdminShippingClient({
         </CardBody>
       </Card>
 
-      <div className="overflow-x-auto border border-gold/25 bg-charcoal">
+      {/* Mobile stacked cards */}
+      <ul className="space-y-3 md:hidden">
+        {zones.map((zone) => {
+          const draft = getDraft(zone);
+          const dirty = draft.fee !== String(zone.fee) || draft.active !== zone.active;
+          const label = localize(zone.governorate, locale);
+
+          return (
+            <li key={zone.id}>
+              <Card>
+                <CardBody className="space-y-3 py-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 text-cream">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(zone.id)}
+                        onChange={() => toggleOne(zone.id)}
+                        aria-label={label}
+                        className="size-5 shrink-0 accent-gold"
+                      />
+                      <span className="font-heading text-product text-cream">
+                        {label}
+                      </span>
+                    </label>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-small text-gold-light">
+                      <input
+                        type="checkbox"
+                        checked={draft.active}
+                        aria-label={`${t("colActive")} ${label}`}
+                        onChange={(e) =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [zone.id]: { ...draft, active: e.target.checked },
+                          }))
+                        }
+                        className="size-5 accent-gold"
+                      />
+                      <span>{t("colActive")}</span>
+                    </label>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-gold/15 pt-3">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      dir="ltr"
+                      aria-label={`${t("colFee")} ${label}`}
+                      value={draft.fee}
+                      onChange={(e) =>
+                        setDrafts((prev) => ({
+                          ...prev,
+                          [zone.id]: { ...draft, fee: e.target.value },
+                        }))
+                      }
+                      className="min-h-11 w-32 border border-gold/30 bg-ink px-3 py-2 text-base text-cream focus:border-gold focus:outline-none"
+                    />
+                    <Button
+                      variant={dirty ? "primary" : "outline"}
+                      size="sm"
+                      disabled={!dirty || savingId === zone.id}
+                      onClick={() => void saveZone(zone)}
+                    >
+                      {t("save")}
+                    </Button>
+                  </div>
+                </CardBody>
+              </Card>
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto border border-gold/25 bg-charcoal md:block">
         <table className="w-full text-start text-sm">
           <thead className="border-b border-gold/25 bg-ink/60 text-small text-gold-light">
             <tr>
@@ -195,7 +269,7 @@ export function AdminShippingClient({
                       checked={selectedIds.has(zone.id)}
                       onChange={() => toggleOne(zone.id)}
                       aria-label={localize(zone.governorate, locale)}
-                      className="size-4 accent-gold"
+                      className="size-5 accent-gold"
                     />
                   </td>
                   <td className="px-4 py-3 text-cream">
@@ -204,6 +278,7 @@ export function AdminShippingClient({
                   <td className="px-4 py-3">
                     <input
                       type="number"
+                      inputMode="numeric"
                       min={0}
                       dir="ltr"
                       aria-label={`${t("colFee")} ${localize(zone.governorate, locale)}`}
@@ -214,7 +289,7 @@ export function AdminShippingClient({
                           [zone.id]: { ...draft, fee: e.target.value },
                         }))
                       }
-                      className="w-28 border border-gold/30 bg-ink px-3 py-1.5 text-sm text-cream focus:border-gold focus:outline-none"
+                      className="min-h-11 w-28 border border-gold/30 bg-ink px-3 py-1.5 text-base text-cream focus:border-gold focus:outline-none"
                     />
                   </td>
                   <td className="px-4 py-3">
@@ -228,7 +303,7 @@ export function AdminShippingClient({
                           [zone.id]: { ...draft, active: e.target.checked },
                         }))
                       }
-                      className="size-4 accent-gold"
+                      className="size-5 accent-gold"
                     />
                   </td>
                   <td className="px-4 py-3 text-end">

@@ -124,10 +124,12 @@ html[lang="ar"] {
     background-color: var(--color-ink);
     color-scheme: dark;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     @apply min-h-dvh bg-ink font-body text-cream antialiased;
+    overflow-x: clip;
     font-size: var(--body-size);
     line-height: var(--body-line);
     font-weight: var(--body-weight);

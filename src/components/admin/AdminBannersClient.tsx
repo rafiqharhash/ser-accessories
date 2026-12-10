@@ -326,7 +326,7 @@ export function AdminBannersClient({
               <input
                 id={uploadId}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/*,.heic,.heif"
                 className="peer sr-only"
                 onChange={(e) => {
                   void handleUpload(e.target.files?.[0]);
