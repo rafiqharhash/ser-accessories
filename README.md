@@ -1,64 +1,89 @@
-# Ser Accessories (سِـر)
+# Ser Accessories (سِر)
 
-Luxury jewelry e-commerce (rings and customizable bracelets) in black & gold.
-**Phase 6A: production hardening (MongoDB rate limiting, receipt re-upload, stale order expiry, CSP/security headers, SEO/sitemap/JSON-LD, env validation, safe logging, and AWS Amplify compatibility).**
+Handmade leather goods e-commerce (bags, wallets and accessories) with personalised initials,
+in Arabic (default, right to left) and English. Ivory, espresso and gold editorial design,
+scroll animations and a 3D card holder preview.
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind CSS v4
-- next-intl — locales `ar` (default, RTL) and `en`, routes `/ar` and `/en`
-- MongoDB + Mongoose (models, transactions, cached server reads, idempotent seed script)
-- AWS S3 (`@aws-sdk/client-s3`, presigned POST + HeadObject verification + presigned GET)
-- Zod (shared client/server schemas) + Jose + bcryptjs
-- ESLint + Prettier, absolute imports with `@/`
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
+- next-intl: locales `ar` (default, RTL) and `en`, routes `/ar` and `/en`
+- MongoDB + Mongoose, AWS S3 (private bucket, presigned uploads)
+- Zod (shared client/server validation), jose (sessions), bcryptjs (passwords)
+- Nodemailer (SMTP) for verification and password reset emails
+- Three.js for the 3D card holder; self-hosted fonts (Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic)
+
+See **ARCHITECTURE.md** for the folder layers, the authentication design and the email setup.
 
 ## Setup
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Configure environment
-cp .env.example .env.local
-# set MONGODB_URI, AUTH_SECRET, ORDER_TOKEN_SECRET, ADMIN_SEED_EMAIL, ADMIN_SEED_PASSWORD,
-# S3_REGION, S3_BUCKET (and AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY locally)
-
-# 3. Seed MongoDB (idempotent: 12 products, 27 Egypt governorates, settings, owner admin)
-npm run seed
-
-# 4. Run the dev server
+cp .env.example .env.local   # fill in MONGODB_URI, AUTH_SECRET, ORDER_TOKEN_SECRET, S3_*, SMTP_*
+npm run seed                 # 12 sample leather products, 27 Egypt governorates, settings, admin
 npm run dev
 ```
 
 Open <http://localhost:3000> (redirects to `/ar`).
-Checkout: `/ar/checkout` or `/en/checkout`.
-Track order: `/ar/track` or `/en/track`.
-Admin login: `/ar/admin/login` or `/en/admin/login`.
-Design system: `/ar/design-system` or `/en/design-system`.
 
-Requires Node.js 22 (`>=22 <23`, pinned in `package.json` and `.nvmrc`). The production build downloads Google Fonts (network required), while MongoDB-backed storefront pages render dynamically at request time using tagged `unstable_cache` (`revalidate: 300`) so `npm run build` does not require a live database connection.
+### First admin
 
-## S3 Bucket Assumptions (Private Bucket)
+`npm run seed` creates the owner account **admin** with password **123**
+(override with `ADMIN_SEED_USERNAME` / `ADMIN_SEED_PASSWORD`).
 
-- Keep **Block All Public Access** enabled; no objects are public.
-- Browser uploads (`receipts/` max 5 MB, `custom/` max 10 MB, admin `products/` and `banners/` max 8 MB) use `createPresignedPost`. Configure bucket **CORS** to allow `POST` from your site origin (`NEXT_PUBLIC_SITE_URL`) with `AllowedHeaders: ["*"]` and `AllowedMethods: ["POST"]`.
-- Server IAM permissions required on the bucket:
-  - Bucket ARN (`arn:aws:s3:::<S3_BUCKET>`): `s3:ListBucket`
-  - Object ARN (`arn:aws:s3:::<S3_BUCKET>/*`): `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject`
-  - In production, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` unset so `@aws-sdk/client-s3` uses the attached IAM role / default credential chain.
+1. Sign in at `/ar/admin/login` (or `/en/admin/login`).
+2. You are taken to the Account page and must choose a new password; nothing else in the
+   admin opens until you do (enforced on the server, not just in the browser).
+3. Add more admins under **Admins** (`/admin/team`): username, name, optional email, role
+   (Owner = full admin, Staff = day to day) and a temporary password they must change.
+4. Edit products, prices, compare-at prices, stock, images and personalisation under **Products**.
 
-## Routes & APIs
+### Customer accounts and email
 
-- Storefront: `/[locale]` · `/[locale]/shop` · `/[locale]/shop/rings` · `/[locale]/shop/bracelets` · `/[locale]/product/[slug]` · `/[locale]/checkout` · `/[locale]/order/[orderNumber]` · `/[locale]/track` · `/[locale]/design-system` · `/sitemap.xml` · `/robots.txt`
-- Admin (protected by `src/proxy.ts` + server-side `requireAdminApi`/`requireAdminPage`): `/[locale]/admin/login` · `/[locale]/admin` · `/[locale]/admin/orders` · `/[locale]/admin/orders/[id]` · `/[locale]/admin/products` · `/[locale]/admin/products/new` · `/[locale]/admin/products/[id]` · `/[locale]/admin/shipping` · `/[locale]/admin/coupons` · `/[locale]/admin/banners` · `/[locale]/admin/settings` (owner) · `/[locale]/admin/team` (owner) · `/[locale]/admin/account`
-- Public & System APIs (Zod-validated): `GET /api/health` · `POST /api/cron/expire-orders` (`x-cron-secret`) · `GET /api/media/[...key]` · `GET /api/products` · `GET /api/products/[slug]` · `GET /api/shipping-zones` · `GET /api/settings/public` · `POST /api/uploads/presign` · `POST /api/coupons/validate` · `POST /api/orders` · `POST /api/orders/track` · `POST /api/orders/[orderNumber]/receipt`
-- Admin APIs: `POST /api/admin/auth/login` · `POST /api/admin/auth/logout` · `GET /api/admin/me` · `GET /api/admin/stats/summary` · `GET /api/admin/orders` · `POST /api/admin/orders/expire` (owner) · `GET /api/admin/orders/export` · `GET /api/admin/orders/[id]` · `PATCH /api/admin/orders/[id]/status` · `POST /api/admin/orders/[id]/notes` · `GET/POST /api/admin/products` · `GET/PATCH/DELETE /api/admin/products/[id]` · `GET /api/admin/shipping` · `PATCH /api/admin/shipping/[id]` · `POST /api/admin/shipping/bulk` · `GET/POST /api/admin/coupons` · `PATCH/DELETE /api/admin/coupons/[id]` · `GET/POST /api/admin/banners` · `PATCH/DELETE /api/admin/banners/[id]` · `POST /api/admin/banners/reorder` · `GET/PATCH /api/admin/settings` (owner) · `POST /api/admin/test-data/reset` (owner) · `GET/POST /api/admin/team` (owner) · `PATCH /api/admin/team/[id]` (owner) · `POST /api/admin/account/password` · `GET /api/admin/diagnostics/ip` (owner, diagnostics-gated)
+Customers register at `/account/register`, get an email with a confirmation link, and can only
+sign in after confirming. Forgot password, change password, profile and order history are at
+`/account`. Set the `SMTP_*` variables and `MAIL_FROM` (Gmail with an App Password, Zoho, or any
+SMTP provider). In development without `SMTP_HOST`, emails are printed to the terminal.
 
-## Phase 5A (Orders & Payment Review Admin)
+### Upgrading an existing database
 
-- **Dashboard & Polling:** KPIs (awaiting review, today's orders, monthly confirmed revenue, to ship, low stock `<= 3`), oldest-first review queue, and 45-second sidebar badge polling.
-- **Orders List & CSV Export:** Multi-status, payment method, governorate, and date filters, Arabic-Indic digit search, server-side pagination/sorting, and UTF-8 BOM CSV export.
-- **Order Detail & Security:** On-demand 5-minute presigned S3 GET links (`Cache-Control: no-store`) for payment receipts (zoom/rotate/PDF) and custom bracelet photos, strict status workflow with owner-only post-confirmation cancellation (`cancelOrderAndRestoreStock`), optimistic concurrency (`version`), internal team notes, audit history, shipping tracking fields, and print packing sheets.
+`npm run seed` is idempotent. On a database from the previous jewelry catalog it also hides the old
+ring and bracelet products (they stay for order history), and gives existing admins a username taken
+from their email address (printed in the output).
+
+### Sample content
+
+The 12 products, their prices and the product illustrations in `public/products/` are placeholders.
+Replace prices and photos from the admin. The home page images live in `public/images/`.
+
+## Routes
+
+- Storefront: `/[locale]` · `/[locale]/shop` · `/[locale]/shop/bags|wallets|accessories` · `/[locale]/product/[slug]` · `/[locale]/checkout` · `/[locale]/order/[orderNumber]` · `/[locale]/track`
+- Account: `/[locale]/account` · `/account/sign-in` · `/account/register` · `/account/verify` · `/account/forgot-password` · `/account/reset-password`
+- Admin: `/[locale]/admin/login` · `/[locale]/admin` · `orders` · `products` · `shipping` · `coupons` · `banners` · `settings` (owner) · `team` (owner, "Admins") · `account`
+- Account API: `POST /api/account/register|verify|resend-verification|sign-in|sign-out|forgot-password|reset-password|password`, `PATCH /api/account/profile`
+- Admin and public APIs: unchanged from the previous version (`/api/admin/*`, `/api/orders`, `/api/products`, ...).
+
+## Scripts
+
+| Script                | Purpose                                                        |
+| --------------------- | -------------------------------------------------------------- |
+| `npm run dev`         | Dev server                                                     |
+| `npm run seed`        | Seed products, zones, settings and the first admin             |
+| `npm run build`       | Production build                                               |
+| `npm start`           | Serve the production build                                     |
+| `npm run lint`        | ESLint (includes the layer boundary rules)                     |
+| `npm run typecheck`   | `tsc --noEmit`                                                 |
+| `npm run verify:auth` | Offline checks for emails, SMTP, session tokens and validation |
+| `npm run format`      | Prettier                                                       |
+
+## Design conventions
+
+- Colour tokens are role based (`canvas`, `surface`, `sunken`, `espresso`, `umber`, `gold`, `gold-deep`, `thread`) in `src/app/globals.css`. Use `gold` for rules and icons, `gold-deep` for small accent text.
+- Headings use `font-heading` (Cormorant Garamond / Amiri), body `font-body` (Manrope / IBM Plex Sans Arabic); both switch with the locale.
+- Motion: `.enter` (on load), `.reveal` (on scroll), `.reveal-word` (tagline), `.lift` and `.tilt-media` (hover). All use one easing curve and are disabled for reduced motion.
+- Use logical utilities (`ms-`, `pe-`, `start-`, `text-start`) so components work right to left.
+- No hardcoded UI strings: add keys to both `src/messages/ar.json` and `src/messages/en.json`.
 
 ## Deploy compatibility (AWS Amplify & Next.js 16)
 
@@ -85,6 +110,7 @@ Requires Node.js 22 (`>=22 <23`, pinned in `package.json` and `.nvmrc`). The pro
   - `S3_BUCKET`
   - `S3_REGION` (do **not** use `AWS_REGION` — Amplify Hosting reserves/forbids variable names starting with `AWS`)
   - `NEXT_PUBLIC_SITE_URL` (canonical `https://...` URL, no trailing slash)
+  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (verification and password reset emails)
   - Optional: `TRUSTED_PROXY_HOPS` (default `1` for CloudFront/Amplify)
   - Do **not** set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ALLOW_TEST_DATA_RESET=true`, or `ALLOW_DIAGNOSTICS=true` in production.
 - **`.env.production` special-character caveat:** `amplify.yml` copies the runtime env vars into `.env.production` via unquoted `env | grep -e '^NAME='`. URL query characters (`?`, `&`, `=`, `@`, `%`) survive intact, while Next.js's `dotenv`/`dotenv-expand` parser treats `#` as a comment and `$` as variable expansion — URL-encode `#` as `%23` and `$` as `%24` in `MONGODB_URI` passwords and avoid `#`/`$` in secrets.
@@ -116,78 +142,6 @@ Requires Node.js 22 (`>=22 <23`, pinned in `package.json` and `.nvmrc`). The pro
   - `next.config.ts` sets strict `CSP`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and production `Strict-Transport-Security`.
   - `'unsafe-inline'` is retained in `script-src` and `style-src` because CSP is configured statically in `next.config.ts` (without per-request nonces), which Next.js App Router requires for inline RSC hydration/JSON-LD scripts and React/Next.js inline `style` attributes.
 - **Initial owner seed & cron setup:**
-  - Run `NODE_ENV=production ADMIN_SEED_EMAIL=<email> ADMIN_SEED_PASSWORD=<12+ char password> npm run seed` once against the production DB, then sign in and change the owner password on `/admin/account`.
+  - Run `npm run seed` once against the production DB, then sign in at `/ar/admin/login` as `admin` / `123` straight away: the account stays locked to the password page until you choose a new password.
   - Schedule `POST https://<domain>/api/cron/expire-orders` hourly (e.g., AWS EventBridge Scheduler) sending `x-cron-secret: <CRON_SECRET>`.
   - Configure health checks against `GET /api/health` (returns `{ "ok": true }` on HTTP 200).
-
-## Phase 5B (Catalog, Promotions, Settings & Team)
-
-- **Public Media Route:** `GET /api/media/[...key]` streams S3 objects only under `products/` or `banners/` (`404` on `receipts/`, `custom/`, or `..`) with `Cache-Control: public, max-age=31536000, immutable`.
-- **Roles:** Both `owner` and `staff` manage Products (staff cannot permanently delete unordered products), Shipping, Coupons, Banners, and their own password (`/admin/account`). **Owner only:** Settings (`/admin/settings`), Team (`/admin/team`), hard-deleting unordered products, and the gated test-data reset tool (`ALLOW_TEST_DATA_RESET=true` outside production).
-- **Env Vars:** Add `ALLOW_TEST_DATA_RESET=false` (never `true` in production).
-- **Manual Test:** Sign in as the seeded owner (verify forced password warning until updated), create/reorder a product and banner via S3 upload and confirm they render on `/[locale]/shop` and `/[locale]` via `/api/media/...`, test shipping bulk fee update, coupon delete block after use, and staff creation with forced password change on first login.
-
-## Scripts
-
-| Script                 | Purpose                                    |
-| ---------------------- | ------------------------------------------ |
-| `npm run dev`          | Dev server                                 |
-| `npm run seed`         | Seed products, zones, settings, owner user |
-| `npm run build`        | Production build                           |
-| `npm start`            | Serve the production build                 |
-| `npm run lint`         | ESLint                                     |
-| `npm run typecheck`    | `tsc --noEmit`                             |
-| `npm run format`       | Prettier (write)                           |
-| `npm run format:check` | Prettier (check)                           |
-
-## Structure
-
-```
-scripts/
-  seed.ts                 Idempotent MongoDB seed script
-src/
-  app/[locale]/
-    layout.tsx            <html lang dir>, fonts, providers
-    (store)/              Header + Footer layout, home, shop, product, checkout, order, track
-    admin/                Protected admin placeholder & login page
-  app/api/
-    products/             Public product list & detail endpoints
-    shipping-zones/       Active Egyptian governorate shipping fees
-    settings/public/      Public store settings (WhatsApp, payment handles)
-    uploads/presign/      Private S3 presigned POST generator
-    coupons/validate/     Promo code validation endpoint
-    orders/               Order creation & public tracking endpoints
-    admin/                Admin auth & session endpoints
-  components/             ui/, layout/, home/, shop/, product/, cart/, checkout/, order/, admin/
-  i18n/                   routing, request config, navigation helpers
-  lib/
-    db.ts                 Cached serverless Mongoose connection
-    env.ts                Zod environment validation
-    logger.ts             PII/secret-redacted structured JSON logger
-    seo.ts                Metadata, canonical/hreflang, Product JSON-LD helpers
-    s3.ts                 Private S3 presign, HeadObject verification, presigned GET
-    upload-client.ts      Browser XHR uploader with progress & retries
-    rate-limit.ts         MongoDB-backed fixed-window rate limiter (TTL)
-    schemas/              Shared Zod schemas (checkout, uploads, admin)
-    orders/               Order service, receipt re-upload, stale expiry, HMAC token
-    data/                 Cached MongoDB queries (products, shipping-zones, settings, banners)
-    auth/                 JWT helpers, cookie session, MongoDB login lockout
-    api.ts                Consistent JSON response helpers
-  messages/               ar.json, en.json
-  models/                 Product, ShippingZone, Order, AdminUser, Coupon, Banner, Settings
-  proxy.ts                Locale routing + admin route/API protection
-```
-
-## Design conventions
-
-- Tokens (`ink`, `charcoal`, `gold`, `gold-light`, `gold-dark`, `cream`, `muted`) live in `@theme` in `src/app/globals.css`.
-- `font-heading` / `font-body` and the type scale switch automatically with the locale (`Cinzel` 600–700 + `Inter` 400–600 at 17px / 1.7 for English; `El Messiri` 600–700 + `Cairo` 500–700 at 19px / 1.9 for Arabic).
-- Use logical utilities only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) so components are RTL-safe.
-- No hardcoded UI strings — add keys to **both** `src/messages/ar.json` and `src/messages/en.json`.
-
-## Publishing to GitHub
-
-```bash
-gh repo create ser-accessories --private --source=. --remote=origin --push
-# or: git remote add origin git@github.com:<you>/ser-accessories.git && git push -u origin main
-```

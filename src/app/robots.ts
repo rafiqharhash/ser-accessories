@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { buildAbsoluteUrl } from "@/lib/seo";
+import { buildAbsoluteUrl } from "@/server/seo";
 
 export default function robots(): MetadataRoute.Robots {
   return {

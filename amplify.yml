@@ -25,6 +25,12 @@ frontend:
           -e '^S3_REGION='
           -e '^TRUSTED_PROXY_HOPS='
           -e '^NEXT_PUBLIC_SITE_URL='
+          -e '^SMTP_HOST='
+          -e '^SMTP_PORT='
+          -e '^SMTP_SECURE='
+          -e '^SMTP_USER='
+          -e '^SMTP_PASSWORD='
+          -e '^MAIL_FROM='
           >> .env.production || true
         - npm run build
   artifacts:

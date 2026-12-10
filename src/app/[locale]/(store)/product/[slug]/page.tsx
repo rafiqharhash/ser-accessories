@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { categoryHref } from "@/shared/catalog";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ProductCard } from "@/components/product/ProductCard";
-import { ProductDetails } from "@/components/product/ProductDetails";
+import { ProductCard } from "@/features/product/components/ProductCard";
+import { ProductDetails } from "@/features/product/components/ProductDetails";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { getProductBySlug, getRelatedProducts } from "@/lib/data/products";
-import { localize } from "@/lib/format";
-import { buildPageMetadata, buildProductJsonLd } from "@/lib/seo";
+import { getProductBySlug, getRelatedProducts } from "@/server/modules/catalog/queries";
+import { localize } from "@/shared/utils/format";
+import { buildPageMetadata, buildProductJsonLd } from "@/server/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -40,8 +41,15 @@ export async function generateMetadata({
   });
 }
 
-export default async function ProductPage({ params }: { params: Promise<Params> }) {
+export default async function ProductPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<Params>;
+  searchParams: Promise<{ color?: string; initials?: string }>;
+}) {
   const { locale, slug } = await params;
+  const { color, initials } = await searchParams;
   setRequestLocale(locale as Locale);
 
   const product = await getProductBySlug(slug);
@@ -51,12 +59,12 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
     getTranslations("Product"),
     getRelatedProducts(product, 4),
   ]);
-  const categoryHref = product.category === "ring" ? "/shop/rings" : "/shop/bracelets";
+  const categoryLink = categoryHref(product.category);
   const categoryLabel = (await getTranslations("Categories"))(product.category);
   const jsonLd = buildProductJsonLd(product, locale as Locale);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
+    <div className="mx-auto max-w-6xl px-6 pt-12 pb-24 md:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -64,33 +72,35 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
         }}
       />
 
-      <nav aria-label={t("breadcrumb")} className="mb-8 text-sm text-muted">
+      <nav aria-label={t("breadcrumb")} className="mb-8 text-sm text-umber">
         <ol className="flex flex-wrap items-center gap-2">
           <li>
-            <Link href="/" className="transition-colors hover:text-gold">
+            <Link href="/" className="transition-colors hover:text-gold-deep">
               {t("home")}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
           <li>
-            <Link href={categoryHref} className="transition-colors hover:text-gold">
+            <Link href={categoryLink} className="transition-colors hover:text-gold-deep">
               {categoryLabel}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page" className="text-cream/80">
+          <li aria-current="page" className="text-espresso/80">
             {localize(product.name, locale)}
           </li>
         </ol>
       </nav>
 
-      <ProductDetails product={product} />
+      <ProductDetails
+        product={product}
+        preselect={{ color, initials: initials?.toUpperCase().replace(/[^A-Z]/g, "") }}
+      />
 
       <section className="mt-24" aria-labelledby="related-title">
-        <h2 id="related-title" className="mb-2 text-2xl text-gold">
+        <h2 id="related-title" className="reveal mb-8 text-section">
           {t("related")}
         </h2>
-        <div className="mb-8 gold-line opacity-60" />
         <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
           {related.map((item) => (
             <li key={item.id}>

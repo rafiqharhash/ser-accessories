@@ -1,23 +1,15 @@
 {
   "Meta": {
     "brand": "Ser Accessories",
-    "title": "Ser Accessories — Luxury Jewelry",
-    "description": "Luxury rings and customizable bracelets, crafted in black and gold.",
+    "title": "Ser Accessories · Handmade leather goods",
+    "description": "Small batch leather bags, wallets and accessories, stitched by hand and personalised with your initials.",
     "home": {
-      "title": "Luxury Rings & Custom Bracelets",
-      "description": "Discover Ser Accessories — quiet-luxury rings and custom lens bracelets crafted in black and gold, shipped across Egypt."
+      "title": "Handmade leather goods",
+      "description": "Leather bags, wallets and accessories made slowly by hand, personalised with your initials and delivered across Egypt."
     },
     "shop": {
-      "title": "Shop All Jewelry",
-      "description": "Browse handcrafted rings and customizable lens bracelets from Ser Accessories."
-    },
-    "rings": {
-      "title": "Rings Collection",
-      "description": "Explore Ser Accessories rings crafted in warm gold and sterling finishes."
-    },
-    "bracelets": {
-      "title": "Custom Lens Bracelets",
-      "description": "Personalize luxury bracelets with your own photo or meaningful text."
+      "title": "Shop all leather goods",
+      "description": "Browse handmade leather bags, wallets and accessories from Ser Accessories."
     },
     "checkout": {
       "title": "Checkout",
@@ -34,22 +26,41 @@
     "admin": {
       "title": "Admin Workspace",
       "description": "Ser Accessories store administration."
+    },
+    "categories": {
+      "bag": {
+        "title": "Leather bags",
+        "description": "Totes, satchels, crossbodies and weekenders, stitched by hand."
+      },
+      "wallet": {
+        "title": "Leather wallets",
+        "description": "Card holders, billfolds and passport covers that soften with use."
+      },
+      "accessory": {
+        "title": "Leather accessories",
+        "description": "Key fobs, belts, watch straps and cases for everyday use."
+      }
     }
   },
   "Brand": {
     "name": "Ser Accessories",
     "logoAlt": "Ser Accessories logo",
-    "tagline": "Jewelry that keeps your secret"
+    "tagline": "Leather made slowly, by hand",
+    "short": "Ser"
   },
   "Nav": {
     "home": "Home",
-    "rings": "Rings",
-    "bracelets": "Bracelets",
-    "custom": "Customize",
     "menu": "Open menu",
     "closeMenu": "Close menu",
     "primary": "Main navigation",
-    "footer": "Footer navigation"
+    "footer": "Footer navigation",
+    "bags": "Bags",
+    "wallets": "Wallets",
+    "accessories": "Accessories",
+    "personalise": "Personalise",
+    "shopAll": "Shop all",
+    "account": "My account",
+    "signIn": "Sign in"
   },
   "Header": {
     "cart": "Shopping cart",
@@ -62,7 +73,7 @@
   },
   "Footer": {
     "about": "About",
-    "aboutText": "Ser Accessories crafts rings and customizable bracelets with quiet, timeless elegance.",
+    "aboutText": "Ser Accessories makes small batch leather goods by hand: cut, stitched and finished slowly, to be carried for years.",
     "shop": "Shop",
     "support": "Support",
     "trackOrder": "Track order",
@@ -70,39 +81,103 @@
     "shipping": "Shipping",
     "returns": "Returns",
     "faq": "FAQ",
-    "rights": "© {year} Ser Accessories. All rights reserved."
+    "rights": "© {year} Ser Accessories. All rights reserved.",
+    "privacy": "Privacy policy",
+    "terms": "Terms"
   },
   "Home": {
     "hero": {
-      "eyebrow": "Handcrafted luxury",
-      "title": "Jewelry that keeps your secret",
-      "subtitle": "Rings and customizable bracelets in black and gold. Wear a memory, a name, a moment.",
-      "cta": "Shop the collection",
-      "secondary": "Create your lens bracelet"
+      "eyebrow": "Handmade leather goods",
+      "title": "Leather made slowly,\nby hand, to be yours\nfor a lifetime",
+      "subtitle": "Small batch bags, wallets and accessories from the Ser workshop. Choose your leather, add your initials, and we make the piece for you.",
+      "cta": "Design your piece",
+      "secondary": "Browse collections",
+      "proof1": "Small batch",
+      "proof2": "Stitched by hand",
+      "proof3": "Personalised with your initials",
+      "imageAlt": "Close up of hands stitching a saddle seam"
     },
-    "categories": {
-      "title": "Shop by category",
-      "subtitle": "Two ways to carry something precious.",
-      "rings": "Rings",
-      "ringsText": "Signets, bands and solitaires finished by hand.",
-      "bracelets": "Bracelets",
-      "braceletsText": "Chains, cuffs and our signature lens bracelets.",
-      "explore": "Explore"
+    "problem": {
+      "title": "Most bags are made to be replaced. Ours are made to be kept.",
+      "p1": "Mass produced leather is cut fast, glued instead of stitched, and finished to look good for a season. It scuffs, peels and ends up in a drawer.",
+      "p2": "Every Ser piece is cut, stitched and finished by hand in small batches, from full grain leather that darkens and softens the longer you carry it."
+    },
+    "benefits": {
+      "title": "Why people choose Ser",
+      "b1Title": "Made for you alone",
+      "b1Text": "Choose the leather, thread and initials. Your piece is made once, to your order.",
+      "b2Title": "Built to outlast trends",
+      "b2Text": "Full grain leather and hand stitched seams that hold their shape for years of daily use.",
+      "b3Title": "Ages beautifully",
+      "b3Text": "The leather develops a patina that records how you carry it. No two pieces look alike after a year.",
+      "b4Title": "A gift that means something",
+      "b4Text": "Initials turn a good bag into a personal one, for you or for someone you love."
+    },
+    "collections": {
+      "eyebrow": "Collections",
+      "title": "Three families, one standard",
+      "viewAll": "See every piece",
+      "bag": "Bags",
+      "bagText": "Totes, satchels and weekenders, sized for daily carry.",
+      "wallet": "Wallets",
+      "walletText": "Card holders and billfolds that slim down as they soften.",
+      "accessory": "Accessories",
+      "accessoryText": "Key fobs, belts and straps: small pieces for everyday use.",
+      "from": "From {price}",
+      "empty": "New pieces coming soon"
     },
     "featured": {
-      "title": "Featured pieces",
-      "subtitle": "Our most loved designs this season.",
-      "viewAll": "View all products"
+      "title": "Pieces people are carrying",
+      "subtitle": "The designs our customers order most.",
+      "viewAll": "Shop all"
     },
-    "lens": {
-      "eyebrow": "Custom lens bracelets",
-      "title": "Your story, inside a lens",
-      "text": "Each lens bracelet holds something only you understand: a photo of someone you love, a name, or a single word. Design it live, then wear it close.",
-      "point1": "Type a short word or upload a photo",
-      "point2": "See the lens preview as you design",
-      "point3": "Crafted by hand and delivered across Egypt",
-      "cta": "Design yours",
-      "sample": "سِـر"
+    "tagline": "Buy one bag, choose it carefully, and carry it until it tells your story.",
+    "studio": {
+      "eyebrow": "Try it in 3D",
+      "title": "See your piece before we cut it",
+      "text": "Turn the card holder, try each leather and add your initials. It is the same choice you make when you order.",
+      "leather": "Leather",
+      "initialsLabel": "Initials (up to three letters)",
+      "hint": "Drag the piece to turn it. Colours on screen are a guide.",
+      "canvasLabel": "3D preview of a {leather} leather card holder with the initials {initials}",
+      "swatchLabel": "{leather} leather",
+      "noWebgl": "The 3D preview needs WebGL, which this browser has turned off.",
+      "cta": "Personalise a card holder"
+    },
+    "steps": {
+      "eyebrow": "How it works",
+      "title": "Your piece in three steps",
+      "s1Title": "Choose your piece",
+      "s1Text": "Pick a bag, wallet or accessory from the current collection.",
+      "s2Title": "Make it yours",
+      "s2Text": "Select the leather and colour, then add up to three initials.",
+      "s3Title": "We make it by hand",
+      "s3Text": "Your piece is cut and stitched to order, then delivered anywhere in Egypt.",
+      "cta": "Design your piece"
+    },
+    "craft": {
+      "title": "Every stitch is pulled by hand",
+      "p1": "We start with full grain hides and cut each panel by hand. Seams are saddle stitched with two needles and waxed thread, so a single broken stitch never unravels the rest.",
+      "p2": "Edges are sanded, dyed and burnished in several passes. It takes longer. That is the point.",
+      "imageAlt": "Workshop bench with leather hides, an awl and waxed thread"
+    },
+    "faq": {
+      "title": "Questions, answered",
+      "q1": "How long does a personalised piece take?",
+      "a1": "Every piece is made to order. You will see your order status at any time on the tracking page, and we message you on WhatsApp when it ships.",
+      "q2": "Which leathers can I choose from?",
+      "a2": "Depending on the piece: full grain, vegetable tanned, pebbled leather or suede. Each product page lists the leathers and colours available for it.",
+      "q3": "Can I add initials to any piece?",
+      "a3": "Pieces marked Personalise can carry up to three initials in gold foil. Some accessories also take a short word or a photo, laser engraved.",
+      "q4": "How do I pay?",
+      "a4": "At checkout you choose a manual payment method and upload the receipt. We confirm the payment before we start cutting.",
+      "q5": "How do I care for the leather?",
+      "a5": "Wipe it with a dry cloth, keep it away from long rain and direct heat, and condition it every few months. Scratches on full grain leather fade as it ages."
+    },
+    "finalCta": {
+      "title": "Start the piece you will keep",
+      "text": "Choose your leather and initials today. We will take it from there.",
+      "cta": "Design your piece"
     }
   },
   "Admin": {
@@ -114,22 +189,22 @@
     "loggingOut": "Signing out...",
     "backToStore": "Back to store",
     "roles": {
-      "owner": "Owner",
+      "owner": "Owner (full admin)",
       "staff": "Staff"
     },
     "login": {
       "eyebrow": "Administration",
       "title": "Admin sign in",
       "subtitle": "Enter your credentials to access the Ser Accessories workspace.",
-      "emailLabel": "Email address",
-      "emailPlaceholder": "admin@ser-accessories.com",
       "passwordLabel": "Password",
       "passwordPlaceholder": "Enter your password",
       "submit": "Sign in",
       "submitting": "Signing in...",
-      "invalidCredentials": "Invalid email or password.",
+      "invalidCredentials": "Wrong username or password.",
       "rateLimited": "Too many failed attempts. Please wait a few minutes and try again.",
-      "genericError": "Unable to sign in right now. Please try again."
+      "genericError": "Unable to sign in right now. Please try again.",
+      "identifierLabel": "Username or email",
+      "identifierPlaceholder": "admin"
     },
     "nav": {
       "menu": "Open navigation menu",
@@ -142,9 +217,9 @@
       "coupons": "Coupons",
       "banners": "Banners",
       "settings": "Settings",
-      "staff": "Team",
+      "staff": "Admins",
       "account": "Account",
-      "mustChangePasswordBanner": "Security notice: you are still using a temporary or seeded default password. Please change your password now.",
+      "mustChangePasswordBanner": "You are signed in with a temporary password. Set a new one to unlock the rest of the admin.",
       "mustChangePasswordCta": "Change password"
     },
     "dashboard": {
@@ -221,10 +296,10 @@
       "itemsCard": "Items",
       "unitPrice": "Unit: {price}",
       "qty": "Qty: {count}",
-      "customTextLabel": "Custom lens text",
+      "customTextLabel": "Personalisation text",
       "copyCustomText": "Copy text",
       "customTextCopied": "Custom text copied",
-      "customPhotoLabel": "Custom lens photo",
+      "customPhotoLabel": "Personalisation photo",
       "downloadOriginal": "Download original",
       "mediaUnavailable": "Media link unavailable (check S3 configuration).",
       "paymentCard": "Payment & receipt",
@@ -310,7 +385,7 @@
     "products": {
       "eyebrow": "Catalog",
       "title": "Products",
-      "subtitle": "Create products, manage images, variants, stock, and lens customization.",
+      "subtitle": "Create products, edit prices and stock, manage images, variants and personalisation.",
       "newProduct": "New product",
       "editProduct": "Edit product",
       "backToProducts": "All products",
@@ -399,7 +474,7 @@
         "valuePriceDelta": "Price +/-",
         "valueStock": "Stock (opt)",
         "removeValue": "Remove",
-        "customCard": "Bracelet lens customization",
+        "customCard": "Personalisation (initials, word or photo)",
         "isCustomizable": "Enable customization",
         "allowText": "Allow text",
         "allowPhoto": "Allow photo upload",
@@ -501,7 +576,7 @@
       "titleAr": "Arabic title",
       "subtitleEn": "English subtitle (optional)",
       "subtitleAr": "Arabic subtitle (optional)",
-      "linkLabel": "Target link (e.g. /shop/bracelets)",
+      "linkLabel": "Target link (e.g. /shop/bags)",
       "activeLabel": "Active (visible on home page)",
       "save": "Save banner",
       "saving": "Saving...",
@@ -556,41 +631,52 @@
       "resetDone": "Deleted {orders} orders and {files} S3 files."
     },
     "team": {
-      "eyebrow": "Owner only",
-      "title": "Team management",
-      "subtitle": "Create staff accounts, toggle access, and reset passwords. The owner role is protected.",
-      "createCard": "Add staff member",
+      "eyebrow": "Owners only",
+      "title": "Admins",
+      "subtitle": "Add admins, set their passwords, change their role or turn their access off. New admins must replace their password the first time they sign in.",
+      "createCard": "Add an admin",
+      "usernameLabel": "Username",
+      "usernameHint": "3 to 32 letters, digits, dots, dashes or underscores. Used to sign in.",
       "nameLabel": "Full name",
-      "emailLabel": "Email address",
+      "emailLabel": "Email (optional)",
+      "roleLabel": "Role",
+      "rolesHelp": "Owners can do everything, including managing admins and settings. Staff manage orders, products, prices, shipping, coupons and banners.",
       "passwordLabel": "Temporary password",
-      "createButton": "Create staff account",
+      "passwordHint": "At least 8 characters with an uppercase letter, a lowercase letter and a number.",
+      "createButton": "Create admin",
       "creating": "Creating...",
-      "createdToast": "Staff account created (must change password on first login)",
-      "membersCard": "Team accounts",
-      "colMember": "Member",
+      "createdToast": "Admin created. They must change the password when they first sign in.",
+      "membersCard": "Admin accounts",
+      "colMember": "Admin",
       "colRole": "Role",
       "colStatus": "Status",
       "colActions": "Actions",
+      "roleFor": "Role for {name}",
+      "you": "you",
+      "selfHint": "Change your password on the Account page",
       "active": "Active",
       "disabled": "Disabled",
-      "mustChangeBadge": "Password reset pending",
-      "enable": "Enable",
-      "disable": "Disable",
-      "resetPassword": "Reset password",
-      "ownerProtected": "Protected owner",
-      "resetModalTitle": "Reset staff password",
-      "resetModalText": "Set a new temporary password for {name}. They will be required to change it on their next login.",
+      "mustChangeBadge": "Temporary password",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "resetPassword": "Set new password",
+      "resetModalTitle": "Set a new password",
+      "resetModalText": "Set a new temporary password for {name}. They will be signed out and must choose their own password at their next sign in.",
       "newPasswordLabel": "New temporary password",
-      "confirmReset": "Save new password",
+      "confirmReset": "Save password",
       "saving": "Saving...",
       "cancel": "Cancel",
-      "updatedToast": "Staff account updated",
+      "updatedToast": "Admin updated",
       "errors": {
-        "EMAIL_EXISTS": "An account with this email already exists.",
+        "USERNAME_EXISTS": "That username is already taken.",
+        "USERNAME_INVALID": "Use 3 to 32 letters, digits, dots, dashes or underscores.",
+        "EMAIL_EXISTS": "An admin with this email already exists.",
         "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
-        "PASSWORD_WEAK": "Password must include uppercase, lowercase, and a number.",
-        "OWNER_PROTECTED": "Owner accounts cannot be modified here.",
-        "GENERIC": "Could not update team member."
+        "PASSWORD_WEAK": "Password must include an uppercase letter, a lowercase letter and a number.",
+        "LAST_OWNER": "Keep at least one active owner, or nobody could manage admins.",
+        "CANNOT_CHANGE_SELF": "You cannot change your own role or turn off your own access.",
+        "USE_ACCOUNT_PAGE": "Change your own password on the Account page.",
+        "GENERIC": "Could not save the change. Try again."
       }
     },
     "account": {
@@ -613,7 +699,8 @@
         "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
         "PASSWORD_WEAK": "Password must include uppercase, lowercase, and a number.",
         "GENERIC": "Could not update password."
-      }
+      },
+      "mustChangeNotice": "This account still uses a temporary password. Choose a new one below; the rest of the admin opens once it is saved."
     }
   },
   "DesignSystem": {
@@ -628,32 +715,33 @@
     "modal": "Modal",
     "toast": "Toast",
     "motion": "Motion and details",
-    "motionText": "Soft fade-ins, thin gold lines and smooth hover transitions.",
+    "motionText": "Content rises into place as you scroll, buttons lift on hover, and every transition uses one weighted easing curve.",
     "colorNames": {
-      "ink": "Ink",
-      "charcoal": "Charcoal",
+      "canvas": "Canvas (ivory)",
+      "surface": "Surface",
+      "sunken": "Sunken",
+      "espresso": "Espresso",
+      "umber": "Umber",
       "gold": "Gold",
-      "goldLight": "Gold Light",
-      "goldDark": "Gold Dark",
-      "cream": "Cream",
-      "muted": "Muted"
+      "goldDeep": "Gold deep",
+      "thread": "Thread"
     },
     "type": {
-      "headingEn": "English heading — Cinzel (600–700)",
-      "bodyEn": "English body & UI — Inter (400–600 · 17px / 1.7)",
-      "headingAr": "Arabic heading — El Messiri (600–700)",
-      "bodyAr": "Arabic body & UI — Cairo (500–700 · 19px / 1.9)",
-      "sampleHeadingEn": "Timeless Elegance",
-      "sampleBodyEn": "Each piece is crafted with care, designed to be worn and treasured for years to come.",
-      "sampleHeadingAr": "أناقة خالدة",
-      "sampleBodyAr": "كل قطعة مصنوعة بعناية، لتُرتدى وتُحفظ لسنوات طويلة.",
+      "headingEn": "English heading: Cormorant Garamond (500 to 600)",
+      "bodyEn": "English body and UI: Manrope (400 to 600, 16px / 1.5)",
+      "headingAr": "Arabic heading: Amiri (400 to 700)",
+      "bodyAr": "Arabic body and UI: IBM Plex Sans Arabic (400 to 600, 17px / 1.8)",
+      "sampleHeadingEn": "Made slowly, by hand",
+      "sampleBodyEn": "Each piece is cut, stitched and finished by hand, made to be carried for years.",
+      "sampleHeadingAr": "يُصنع على مهل، باليد",
+      "sampleBodyAr": "كل قطعة تُقص وتُخاط وتُشطب باليد، لتُحمل لسنوات.",
       "scaleTitle": "Bilingual Type Scale",
-      "scaleHero": "Hero heading · 44–64px",
-      "scaleSection": "Section heading · 32–44px",
-      "scaleProduct": "Product title · 18–22px",
-      "scalePrice": "Price · 18–22px",
-      "scaleBody": "Body copy · 17px (EN) / 19px (AR)",
-      "scaleEyebrow": "Section eyebrow · 14px+",
+      "scaleHero": "Hero heading · 48 to 60px",
+      "scaleSection": "Section heading · 36 to 48px",
+      "scaleProduct": "Product title · 24px",
+      "scalePrice": "Price · 16 to 18px",
+      "scaleBody": "Body copy · 16px (EN) / 17px (AR)",
+      "scaleEyebrow": "Section eyebrow · 12px",
       "scaleSmall": "Small label minimum · 14px"
     },
     "buttonPrimary": "Primary",
@@ -667,10 +755,10 @@
     "inputError": "This field is required",
     "textareaLabel": "Message",
     "textareaPlaceholder": "Write your message here",
-    "selectLabel": "Ring size",
+    "selectLabel": "Strap length",
     "selectPlaceholder": "Choose a size",
-    "cardTitle": "Signature Ring",
-    "cardText": "A hand-finished band in warm gold tones.",
+    "cardTitle": "Slim Card Holder",
+    "cardText": "Full grain leather, stitched by hand.",
     "cardAction": "Discover",
     "badgeNew": "New",
     "badgeGold": "Bestseller",
@@ -679,7 +767,7 @@
     "badgeDanger": "Sold out",
     "modalOpen": "Open modal",
     "modalTitle": "Confirm your choice",
-    "modalBody": "This is a sample modal dialog with a thin gold border.",
+    "modalBody": "This is a sample dialog.",
     "modalConfirm": "Confirm",
     "modalCancel": "Cancel",
     "toastShow": "Show toast",
@@ -690,7 +778,8 @@
   "Common": {
     "close": "Close",
     "dismiss": "Dismiss notification",
-    "loading": "Loading"
+    "loading": "Loading",
+    "skipToContent": "Skip to content"
   },
   "Sizes": {
     "s": "Small (6)",
@@ -722,26 +811,27 @@
   },
   "Categories": {
     "all": "All",
-    "ring": "Rings",
-    "bracelet": "Bracelets"
+    "bag": "Bags",
+    "wallet": "Wallets",
+    "accessory": "Accessories"
   },
   "Materials": {
-    "goldPlated": "Gold plated",
-    "silver": "Silver",
-    "roseGold": "Rose gold",
-    "steel": "Stainless steel"
+    "fullGrain": "Full grain",
+    "vegTan": "Vegetable tanned",
+    "pebbled": "Pebbled",
+    "suede": "Suede"
   },
   "Colors": {
-    "black": "Black",
-    "brown": "Brown",
     "tan": "Tan",
-    "white": "White",
+    "cognac": "Cognac",
+    "espresso": "Espresso",
+    "black": "Black",
     "burgundy": "Burgundy"
   },
   "Card": {
     "viewProduct": "View {name}",
     "outOfStock": "Sold out",
-    "customizable": "Customizable",
+    "customizable": "Personalise",
     "discount": "-{percent}%",
     "wasPrice": "Original price {price}",
     "nowPrice": "Price {price}"
@@ -749,9 +839,7 @@
   "Shop": {
     "eyebrow": "The collection",
     "title": "Shop all",
-    "ringsTitle": "Rings",
-    "braceletsTitle": "Bracelets",
-    "subtitle": "Pieces made to be worn and kept.",
+    "subtitle": "Leather goods made to be carried and kept.",
     "search": "Search products",
     "searchPlaceholder": "Search by name or description",
     "sort": "Sort by",
@@ -773,7 +861,10 @@
     "empty": {
       "title": "No pieces found",
       "text": "Try a different search or adjust your filters."
-    }
+    },
+    "bagsTitle": "Bags",
+    "walletsTitle": "Wallets",
+    "accessoriesTitle": "Accessories"
   },
   "Product": {
     "breadcrumb": "Breadcrumb",
@@ -800,13 +891,13 @@
       "zoomOut": "Click or tap to zoom out"
     },
     "customize": {
-      "title": "Customize your bracelet",
-      "hint": "Add a short text or a photo. Preview it live inside the lens.",
+      "title": "Personalise your piece",
+      "hint": "Add your initials or a short word, or upload a photo where the piece allows it. The tag shows how it will look.",
       "mode": "Customization type",
       "modeText": "Text",
       "modePhoto": "Photo",
-      "textLabel": "Your text",
-      "textPlaceholder": "A name or a word",
+      "textLabel": "Initials or word",
+      "textPlaceholder": "e.g. SA",
       "counter": "{count}/{max}",
       "photoLabel": "Your photo",
       "choosePhoto": "Choose a photo",
@@ -817,30 +908,30 @@
       "readError": "We could not read this image. Please try another one.",
       "privacy": "Your photo stays on your device until checkout.",
       "preview": "Live preview",
-      "previewAlt": "Preview of your customized lens",
+      "previewAlt": "Preview of your personalised leather tag",
       "previewEmpty": "Your design appears here",
       "summaryText": "Text: {text}",
       "summaryPhoto": "Custom photo",
       "designMode": "Design mode",
       "sameForAll": "Same design for all {count}",
       "differentForEach": "Different design for each",
-      "maxDifferentHint": "Different designs support up to {max} bracelets. Keep the same design for all {count} or lower the quantity.",
-      "maxDifferentExceeded": "Different designs are limited to {max} bracelets at once. For larger quantities, use the same design for all.",
+      "maxDifferentHint": "Different designs support up to {max} pieces. Keep the same design for all {count} or lower the quantity.",
+      "maxDifferentExceeded": "Different designs are limited to {max} pieces at once. For larger quantities, use the same design for all.",
       "switchToSame": "Use same design for all",
-      "braceletOf": "Bracelet {current} of {total}",
-      "prevBracelet": "Previous bracelet",
-      "nextBracelet": "Next bracelet",
-      "braceletTabs": "Bracelet designs",
+      "braceletOf": "Piece {current} of {total}",
+      "prevBracelet": "Previous piece",
+      "nextBracelet": "Next piece",
+      "braceletTabs": "Piece designs",
       "designNumber": "#{number}",
-      "braceletTabLabel": "Bracelet {number} — {status}",
+      "braceletTabLabel": "Piece {number}: {status}",
       "statusComplete": "Complete",
       "statusIncomplete": "Incomplete",
-      "incompletePrompt": "Complete all bracelet designs before adding to cart:",
-      "jumpToBracelet": "Go to bracelet {number}",
+      "incompletePrompt": "Finish every piece's design before adding to cart:",
+      "jumpToBracelet": "Go to piece {number}",
       "confirmDiscardLowerTitle": "Discard extra designs?",
       "confirmDiscardLowerBody": "Lowering the quantity to {count} will discard {discarded, plural, one {# saved design} other {# saved designs}}.",
       "confirmSwitchSameTitle": "Use one design for all?",
-      "confirmSwitchSameBody": "Bracelet #1's design will be kept as the shared design, and {discarded, plural, one {# other design} other {# other designs}} will be discarded.",
+      "confirmSwitchSameBody": "Piece #1's design will be kept as the shared design, and {discarded, plural, one {# other design} other {# other designs}} will be discarded.",
       "confirmDiscardAction": "Discard and continue",
       "confirmCancelAction": "Keep editing"
     }
@@ -871,10 +962,10 @@
     "title": "Complete your order",
     "subtitle": "Enter your delivery details and upload your payment receipt.",
     "emptyTitle": "Your cart is empty",
-    "emptyText": "Add a ring or bracelet before checking out.",
+    "emptyText": "Add a bag, wallet or accessory before checking out.",
     "emptyCta": "Browse the collection",
     "lostPhotoTitle": "Custom photo needs re-upload",
-    "lostPhotoText": "One or more custom bracelet photos were cleared after reloading the page. Re-add them on the product page before submitting.",
+    "lostPhotoText": "One or more personalisation photos were cleared after reloading the page. Add them again on the product page before placing the order.",
     "customerSection": "Delivery details",
     "nameLabel": "Full name",
     "namePlaceholder": "Enter your full name",
@@ -938,7 +1029,7 @@
       "LOST_PHOTO": "Please re-add missing custom photos before placing the order."
     },
     "uploadErrors": {
-      "INVALID_TYPE": "Unsupported file format. Please choose JPG, PNG, WebP, or PDF (images only for custom bracelets).",
+      "INVALID_TYPE": "Unsupported file format. Please choose JPG, PNG, WebP, or PDF (images only for personalisation photos).",
       "TOO_LARGE": "File exceeds the maximum allowed size.",
       "RATE_LIMITED": "Too many upload attempts. Please wait a moment and try again.",
       "UPLOAD_FAILED": "Upload failed. Check your connection and retry."
@@ -954,7 +1045,7 @@
       "PRODUCT_UNAVAILABLE": "One or more items in your cart are no longer available.",
       "INVALID_SHIPPING_ZONE": "Selected governorate is unavailable for delivery.",
       "RECEIPT_INVALID": "Your payment receipt could not be verified. Please re-upload it.",
-      "CUSTOM_PHOTO_INVALID": "A custom bracelet photo could not be verified. Please retry.",
+      "CUSTOM_PHOTO_INVALID": "A personalisation photo could not be verified. Please retry.",
       "RATE_LIMITED": "Too many requests. Please wait a few minutes and try again.",
       "GENERIC": "We could not complete your order. Please check your details and try again."
     }
@@ -978,7 +1069,7 @@
     "timelineTitle": "Order status",
     "itemsTitle": "Items",
     "customText": "Custom text: {text}",
-    "customPhoto": "Custom lens photo",
+    "customPhoto": "Personalisation photo",
     "invalidTitle": "Order link unavailable",
     "invalidText": "This confirmation link is invalid or has expired. You can look up your order using your order number and phone number.",
     "statuses": {
@@ -1033,5 +1124,120 @@
     "notFound": "We couldn't find an order matching those details. Please double-check your order number and mobile number.",
     "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
     "genericError": "Unable to check order status right now. Please try again."
+  },
+  "Account": {
+    "meta": {
+      "signIn": "Sign in",
+      "register": "Create an account",
+      "verify": "Confirm your email",
+      "forgot": "Forgot password",
+      "reset": "Choose a new password",
+      "account": "My account",
+      "description": "Your Ser Accessories account."
+    },
+    "eyebrow": "Your account",
+    "signInTitle": "Welcome back",
+    "signInIntro": "Sign in to follow your orders and check out faster.",
+    "registerTitle": "Create your account",
+    "registerIntro": "We will email you a link to confirm your address before you can sign in.",
+    "verifyTitle": "Confirm your email",
+    "verifyIntro": "Press the button to confirm this address and sign in.",
+    "forgotTitle": "Forgot your password?",
+    "forgotIntro": "Enter your email and we will send you a link to choose a new one.",
+    "resetTitle": "Choose a new password",
+    "resetIntro": "This link works once and expires after an hour.",
+    "name": "Full name",
+    "email": "Email address",
+    "emailHint": "We send a confirmation link here.",
+    "password": "Password",
+    "passwordHint": "At least 8 characters with an uppercase letter, a lowercase letter and a number.",
+    "showPassword": "Show",
+    "hidePassword": "Hide",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "createAccount": "Create account",
+    "creating": "Creating...",
+    "noAccount": "New to Ser?",
+    "haveAccount": "Already have an account?",
+    "forgotLink": "Forgot password?",
+    "checkInboxTitle": "Check your inbox",
+    "checkInboxText": "We sent a confirmation link to {email}. Open it to activate your account.",
+    "noEmail": "Nothing yet? Check your spam folder, or send the link again.",
+    "resend": "Send the link again",
+    "resent": "Link sent",
+    "resentText": "If {email} has an unconfirmed account, a new link is on its way.",
+    "sending": "Sending...",
+    "verifyCta": "Confirm my email",
+    "verifying": "Confirming...",
+    "backToSignIn": "Back to sign in",
+    "sendResetLink": "Send reset link",
+    "resetSentTitle": "Check your inbox",
+    "resetSentText": "If an account exists for {email}, a link to reset the password is on its way. It expires in an hour.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "currentPassword": "Current password",
+    "setNewPassword": "Save new password",
+    "requestNewLink": "Request a new link",
+    "saving": "Saving...",
+    "greeting": "Hello, {name}",
+    "verifiedNotice": "Your email is confirmed. Welcome to Ser.",
+    "resetNotice": "Your password has been changed and you are signed in.",
+    "ordersTitle": "Your orders",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "noOrdersTitle": "No orders yet",
+    "noOrdersText": "When you place an order while signed in, it will show up here.",
+    "startShopping": "Browse the collection",
+    "profileTitle": "Profile",
+    "saveProfile": "Save",
+    "profileSaved": "Profile saved",
+    "passwordTitle": "Password",
+    "changePassword": "Change password",
+    "passwordSaved": "Password changed. Other devices have been signed out.",
+    "signOut": "Sign out",
+    "signingOut": "Signing out...",
+    "errors": {
+      "INVALID_CREDENTIALS": "Wrong email or password.",
+      "EMAIL_NOT_VERIFIED": "Please confirm your email first. We can send the link again.",
+      "EMAIL_INVALID": "Enter a valid email address.",
+      "NAME_TOO_SHORT": "Enter your name (at least 2 characters).",
+      "PASSWORD_REQUIRED": "Enter your password.",
+      "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
+      "PASSWORD_TOO_LONG": "Password must be 128 characters or fewer.",
+      "PASSWORD_WEAK": "Password must include an uppercase letter, a lowercase letter and a number.",
+      "PASSWORD_MISMATCH": "The two passwords do not match.",
+      "CURRENT_PASSWORD_INVALID": "Your current password is not correct.",
+      "PASSWORD_SAME_AS_CURRENT": "Choose a password different from your current one.",
+      "TOKEN_INVALID": "This link is invalid or has expired. Request a new one.",
+      "EMAIL_SEND_FAILED": "We could not send the email right now. Try again in a few minutes.",
+      "RATE_LIMITED": "Too many attempts. Wait a few minutes and try again.",
+      "NETWORK": "No connection. Check your internet and try again.",
+      "GENERIC": "Something went wrong. Try again."
+    }
+  },
+  "Email": {
+    "greeting": "Hello {name},",
+    "verify": {
+      "subject": "Confirm your email for Ser Accessories",
+      "heading": "Confirm your email",
+      "body": "Thanks for creating an account. Confirm this address to activate it.",
+      "expires": "The link expires in {hours} hours.",
+      "cta": "Confirm my email",
+      "ignore": "If you did not create an account, you can ignore this email."
+    },
+    "reset": {
+      "subject": "Reset your Ser Accessories password",
+      "heading": "Reset your password",
+      "body": "We received a request to reset the password for your account. Choose a new one with the link below.",
+      "expires": "The link works once and expires in {minutes} minutes.",
+      "cta": "Choose a new password",
+      "ignore": "If you did not ask for this, ignore this email. Your password will not change."
+    },
+    "existing": {
+      "subject": "You already have a Ser Accessories account",
+      "heading": "You already have an account",
+      "body": "Someone tried to create an account with this email. You already have one, so just sign in. Forgot your password? You can reset it on the sign in page.",
+      "cta": "Sign in",
+      "ignore": "If this was not you, no action is needed."
+    }
   }
 }

@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CartDrawer } from "@/components/cart/CartDrawer";
-import { CartProvider } from "@/components/cart/CartProvider";
+import { CartDrawer } from "@/features/cart/components/CartDrawer";
+import { CartProvider } from "@/features/cart/components/CartProvider";
 import { ToastProvider } from "@/components/ui";
-import { fontVariables } from "@/lib/fonts";
-import { buildAbsoluteUrl, DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo";
+import { fontVariables } from "@/styles/fonts";
+import { buildAbsoluteUrl, DEFAULT_OG_IMAGE, getSiteUrl } from "@/server/seo";
 import { getDirection, routing } from "@/i18n/routing";
-import "../globals.css";
+import "@/app/globals.css";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

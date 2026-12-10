@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="glasses case in tan leather">
+<title>glasses case in tan leather</title>
+<rect width="800" height="1000" fill="#efe7d8"/>
+<ellipse cx="400" cy="842" rx="270" ry="26" fill="#2b1d14" opacity="0.10"/>
+
+<g transform="rotate(-12 400 560)">
+<rect x="150" y="470" width="500" height="180" rx="90" fill="#8c5a30"/>
+<rect x="150" y="458" width="500" height="180" rx="90" fill="#a86e3c"/>
+<path d="M236 484 H564 Q624 484 624 548 Q624 612 564 612 H236 Q176 612 176 548 Q176 484 236 484 Z" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>
+<rect x="380" y="458" width="40" height="40" rx="8" fill="#b8955a" opacity="0.9"/>
+</g>
+
+</svg>

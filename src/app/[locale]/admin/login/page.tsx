@@ -1,12 +1,12 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
-import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { AdminLoginForm } from "@/features/admin/components/AdminLoginForm";
+import { LanguageSwitcher } from "@/features/site/components/LanguageSwitcher";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { getAdminSession } from "@/lib/auth/session";
+import { getAdminSession } from "@/server/auth/admin/session";
+import { Wordmark } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -35,25 +35,17 @@ export default async function AdminLoginPage({
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-16">
       <div className="mb-8 flex items-center justify-between gap-4">
         <Link href="/" className="inline-flex items-center gap-3">
-          <Image
-            src="/logo.png"
-            alt={tBrand("logoAlt")}
-            width={40}
-            height={40}
-            className="size-10 object-contain"
-          />
-          <span className="font-heading text-product font-semibold text-gold ltr:tracking-[0.06em] ltr:uppercase rtl:font-bold">
-            {tBrand("name")}
-          </span>
+          <Wordmark className="text-3xl leading-9" />
+          <span className="sr-only">{tBrand("name")}</span>
         </Link>
         <LanguageSwitcher />
       </div>
 
       <Card>
         <CardHeader className="space-y-2 pb-4">
-          <p className="type-eyebrow text-gold">{t("login.eyebrow")}</p>
+          <p className="type-eyebrow">{t("login.eyebrow")}</p>
           <CardTitle className="text-2xl font-bold">{t("login.title")}</CardTitle>
-          <p className="text-small text-cream/80">{t("login.subtitle")}</p>
+          <p className="text-small text-espresso/80">{t("login.subtitle")}</p>
         </CardHeader>
         <CardBody className="pb-6">
           <AdminLoginForm locale={locale} nextPath={next} />
@@ -63,7 +55,7 @@ export default async function AdminLoginPage({
       <div className="mt-6 text-center">
         <Link
           href="/"
-          className="text-sm text-muted transition-colors duration-300 hover:text-gold"
+          className="text-sm text-umber transition-colors duration-300 hover:text-gold-deep"
         >
           {t("backToStore")}
         </Link>

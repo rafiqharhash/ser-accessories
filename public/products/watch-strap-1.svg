@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="watch strap in tan leather">
+<title>watch strap in tan leather</title>
+<rect width="800" height="1000" fill="#efe7d8"/>
+<ellipse cx="400" cy="842" rx="270" ry="26" fill="#2b1d14" opacity="0.10"/>
+
+<rect x="330" y="170" width="140" height="310" rx="18" fill="#a86e3c"/>
+<rect x="330" y="540" width="140" height="330" rx="18" fill="#a86e3c"/>
+<path d="M348 190 V460 M452 190 V460" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/><path d="M348 560 V850 M452 560 V850" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>
+<rect x="318" y="150" width="164" height="70" rx="12" fill="none" stroke="#b8955a" stroke-width="12"/>
+<line x1="400" y1="152" x2="400" y2="218" stroke="#b8955a" stroke-width="8"/>
+<circle cx="400" cy="620" r="9" fill="#8c5a30"/><circle cx="400" cy="670" r="9" fill="#8c5a30"/><circle cx="400" cy="720" r="9" fill="#8c5a30"/><circle cx="400" cy="770" r="9" fill="#8c5a30"/>
+<circle cx="400" cy="510" r="112" fill="#b8955a"/>
+<circle cx="400" cy="510" r="96" fill="#f6f1e7"/>
+<path d="M400 510 V444 M400 510 L446 532" stroke="#2b1d14" stroke-width="7" stroke-linecap="round"/>
+<circle cx="480.0" cy="510.0" r="4" fill="#8c6d3a"/><circle cx="469.3" cy="550.0" r="4" fill="#8c6d3a"/><circle cx="440.0" cy="579.3" r="4" fill="#8c6d3a"/><circle cx="400.0" cy="590.0" r="4" fill="#8c6d3a"/><circle cx="360.0" cy="579.3" r="4" fill="#8c6d3a"/><circle cx="330.7" cy="550.0" r="4" fill="#8c6d3a"/><circle cx="320.0" cy="510.0" r="4" fill="#8c6d3a"/><circle cx="330.7" cy="470.0" r="4" fill="#8c6d3a"/><circle cx="360.0" cy="440.7" r="4" fill="#8c6d3a"/><circle cx="400.0" cy="430.0" r="4" fill="#8c6d3a"/><circle cx="440.0" cy="440.7" r="4" fill="#8c6d3a"/><circle cx="469.3" cy="470.0" r="4" fill="#8c6d3a"/>
+
+</svg>

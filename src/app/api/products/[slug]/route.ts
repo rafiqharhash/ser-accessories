@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { jsonError, jsonOk } from "@/lib/api";
-import { getProductBySlug } from "@/lib/data/products";
-import { logError } from "@/lib/logger";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { getProductBySlug } from "@/server/modules/catalog/queries";
+import { logError } from "@/server/logger";
 
 const paramsSchema = z.object({
   slug: z

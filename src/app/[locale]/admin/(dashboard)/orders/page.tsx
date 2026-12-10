@@ -1,9 +1,10 @@
 import { setRequestLocale } from "next-intl/server";
-import { AdminOrdersClient } from "@/components/admin/AdminOrdersClient";
+import { AdminOrdersClient } from "@/features/admin/components/AdminOrdersClient";
 import type { Locale } from "@/i18n/routing";
-import { getActiveShippingZones } from "@/lib/data/shipping-zones";
-import { listAdminOrders } from "@/lib/orders/admin-service";
-import { adminOrdersQuerySchema } from "@/lib/schemas/admin-orders";
+import { getActiveShippingZones } from "@/server/modules/shipping/queries";
+import { listAdminOrders } from "@/server/modules/orders/admin-service";
+import { adminOrdersQuerySchema } from "@/shared/schemas/admin-orders";
+import { requireAdminPage } from "@/server/auth/admin/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function AdminOrdersPage({
 }) {
   const [{ locale }, rawSearch] = await Promise.all([params, searchParams]);
   setRequestLocale(locale as Locale);
+  await requireAdminPage(locale);
 
   const parsed = adminOrdersQuerySchema.safeParse(rawSearch);
   const query = parsed.success

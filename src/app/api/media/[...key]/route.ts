@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getS3ObjectStream } from "@/lib/s3";
-import { isPublicMediaKey } from "@/lib/schemas/upload";
-import { logError } from "@/lib/logger";
+import { getS3ObjectStream } from "@/server/storage/s3";
+import { isPublicMediaKey } from "@/shared/schemas/upload";
+import { logError } from "@/server/logger";
 
 export async function GET(
   _request: NextRequest,
