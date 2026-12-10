@@ -22,7 +22,17 @@ function extractCronHeader(request: NextRequest): string | undefined {
   return undefined;
 }
 
+/** Vercel Cron calls GET with `Authorization: Bearer <CRON_SECRET>` (see vercel.json). */
+export async function GET(request: NextRequest) {
+  return runExpiry(request);
+}
+
+/** External schedulers can POST with `x-cron-secret` or `Authorization: Bearer`. */
 export async function POST(request: NextRequest) {
+  return runExpiry(request);
+}
+
+async function runExpiry(request: NextRequest) {
   const expected = getCronSecret();
   if (!expected) {
     return jsonError(
@@ -46,7 +56,7 @@ export async function POST(request: NextRequest) {
     });
     return jsonOk(result, 200, NO_STORE);
   } catch (error) {
-    logError("POST /api/cron/expire-orders", error);
+    logError("/api/cron/expire-orders", error);
     return jsonError("INTERNAL_ERROR", "Internal server error", 500, undefined, NO_STORE);
   }
 }

@@ -24,7 +24,10 @@ const rawEnvSchema = z.object({
   // Local-dev fallback ONLY when S3_REGION is absent; Amplify forbids `AWS*` env vars.
   AWS_REGION: optionalTrimmedString,
   S3_BUCKET: optionalTrimmedString,
-  // Local development only — omit in production so the AWS SDK uses the Amplify compute role.
+  // S3 access keys for hosts without an IAM role (Vercel). Vercel reserves `AWS_*` names.
+  S3_ACCESS_KEY_ID: optionalTrimmedString,
+  S3_SECRET_ACCESS_KEY: optionalTrimmedString,
+  // Local development only fallback for the keys above.
   AWS_ACCESS_KEY_ID: optionalTrimmedString,
   AWS_SECRET_ACCESS_KEY: optionalTrimmedString,
   NEXT_PUBLIC_SITE_URL: optionalTrimmedString,
@@ -107,6 +110,14 @@ const envSchema = rawEnvSchema
         code: "custom",
         path: ["SMTP_SECURE"],
         message: 'SMTP_SECURE must be "true" or "false" when set.',
+      });
+    }
+
+    if (Boolean(data.S3_ACCESS_KEY_ID) !== Boolean(data.S3_SECRET_ACCESS_KEY)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["S3_ACCESS_KEY_ID"],
+        message: "Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither.",
       });
     }
 
@@ -249,6 +260,8 @@ export function validateEnv(): ValidatedEnv {
     S3_REGION: process.env.S3_REGION,
     AWS_REGION: process.env.AWS_REGION,
     S3_BUCKET: process.env.S3_BUCKET,
+    S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID,
+    S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
     AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
@@ -325,13 +338,17 @@ export function getS3Env(): {
     throw new Error("S3_REGION and S3_BUCKET must be configured.");
   }
 
-  // Never read static AWS_* credentials in production; use the Amplify compute role.
-  const accessKeyId = !isProd
-    ? process.env.AWS_ACCESS_KEY_ID?.trim() || undefined
-    : undefined;
-  const secretAccessKey = !isProd
-    ? process.env.AWS_SECRET_ACCESS_KEY?.trim() || undefined
-    : undefined;
+  // S3_* keys work everywhere (needed on Vercel, which has no IAM role). Without them the
+  // AWS SDK uses its default chain (an IAM role on AWS hosting). The AWS_* names are only a
+  // local development fallback.
+  const accessKeyId =
+    process.env.S3_ACCESS_KEY_ID?.trim() ||
+    (!isProd ? process.env.AWS_ACCESS_KEY_ID?.trim() : undefined) ||
+    undefined;
+  const secretAccessKey =
+    process.env.S3_SECRET_ACCESS_KEY?.trim() ||
+    (!isProd ? process.env.AWS_SECRET_ACCESS_KEY?.trim() : undefined) ||
+    undefined;
 
   return {
     region,

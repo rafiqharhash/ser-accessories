@@ -94,41 +94,42 @@ Replace prices and photos from the admin. The home page images live in `public/i
 - Use logical utilities (`ms-`, `pe-`, `start-`, `text-start`) so components work right to left.
 - No hardcoded UI strings: add keys to both `src/messages/ar.json` and `src/messages/en.json`.
 
-## Deploy compatibility (AWS Amplify & Next.js 16)
+## Deploying on Vercel
 
-- **Node.js 22 pinned:** `package.json` specifies `"engines": { "node": ">=22 <23" }` and `.nvmrc` specifies `22`.
-- **AWS Amplify Hosting compatibility:**
-  - **No Edge runtime routes:** Every page and API route runs on the standard Node.js runtime (`export const runtime = "edge"` is not used anywhere).
-  - **No `unstable_after`:** Background work does not rely on `unstable_after`; stale order expiry uses `POST /api/cron/expire-orders` and synchronous throttled checks on admin dashboard loads.
-  - **No reliance on on-demand ISR:** All database-backed storefront and admin pages use `export const dynamic = "force-dynamic"`, and cached reads (`unstable_cache`) include a 300-second TTL (`revalidate: 300`) fallback alongside `revalidateTag` calls.
-- **Ready fallback plan to Next.js 15.x (do NOT apply unless Amplify build requires 15.x):**
-  1. **`package.json`:** Pin `next` and `eslint-config-next` to `15.x` (keeping React 19 compatibility) and remove `@tailwindcss/turbopack` in favor of `@tailwindcss/postcss`.
-  2. **`src/proxy.ts` -> `src/middleware.ts`:** Rename `src/proxy.ts` to `src/middleware.ts` and rename `export default async function proxy(...)` to `export default async function middleware(...)`.
-  3. **`revalidateTag(tag, "max")` -> `revalidateTag(tag)`:** Remove the 2nd `"max"` cacheLife argument in `src/lib/orders/service.ts` and `src/lib/admin/{products,shipping,banners,settings}-service.ts`.
-  4. **`LayoutProps` / `PageProps`:** Replace `LayoutProps<"/[locale]">` (`src/app/[locale]/layout.tsx`) and `PageProps<"/[locale]/design-system">` (`src/app/[locale]/(store)/design-system/page.tsx`) with explicit `{ params: Promise<{ locale: string }>; children?: ReactNode }`.
-  5. **`next.config.ts` & CSS:** Remove top-level `turbopack.rules`, add `postcss.config.mjs` with `@tailwindcss/postcss`, and ensure `eslint.config.mjs` matches `eslint-config-next@15`.
+The app deploys to Vercel as a standard Next.js project (`vercel.json` is included).
 
-## Amplify deployment
+1. **Database:** create a MySQL 8 database that Vercel can reach over the internet, for example
+   Aiven, TiDB Cloud, Railway, DigitalOcean or Amazon RDS (publicly accessible). Use TLS
+   (add `?ssl=true` to `DATABASE_URL` if your provider requires it). Each serverless instance
+   opens at most 5 connections (`connectionLimit`, override in the URL).
+2. **Import the repository** in Vercel. Framework preset: Next.js. Node.js version: 22.x
+   (Project Settings -> General). If the repository root is the parent folder, set
+   **Root Directory** to `ser-accessories`.
+3. **Environment variables** (Project Settings -> Environment Variables, Production and Preview):
+   - `DATABASE_URL` — `mysql://user:password@host:3306/database`
+   - `AUTH_SECRET`, `ORDER_TOKEN_SECRET`, `CRON_SECRET` — 32+ random characters each, all different
+   - `NEXT_PUBLIC_SITE_URL` — e.g. `https://your-domain.com` (no trailing slash)
+   - `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` — the private bucket
+     for receipts and images, and an IAM user's access key limited to that bucket
+     (Vercel reserves `AWS_*` names, so the app reads `S3_*`)
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`
+   - `TRUSTED_PROXY_HOPS=1` (Vercel sets `x-forwarded-for` to the client IP)
+4. **Deploy.** The build runs `npm run vercel-build`: it generates the Prisma client, applies
+   pending migrations (`prisma migrate deploy`) and builds Next.js.
+5. **Seed once** from your machine against the production database:
+   `DATABASE_URL=... npm run seed`, then sign in at `/ar/admin/login` as `admin` / `123` and
+   choose a new password right away.
+6. **S3 CORS:** allow `POST` with `AllowedHeaders: ["*"]` from your Vercel domains
+   (`https://<project>.vercel.app` and your custom domain).
 
-- **Build spec (`amplify.yml`):** Configured for Next.js SSR (`preBuild: npm ci`, writes only runtime env vars into `.env.production` via `env | grep`, applies database migrations with `prisma migrate deploy`, runs `npm run build`, outputs `.next`). The build therefore needs network access to the database.
-- **Required Amplify environment variable NAMES (configure in Amplify Console -> App settings -> Environment variables):**
-  - `DATABASE_URL` (`mysql://user:password@host:3306/database`)
-  - `AUTH_SECRET` (`32+` characters)
-  - `ORDER_TOKEN_SECRET` (`32+` characters, distinct from `AUTH_SECRET`)
-  - `CRON_SECRET` (`32+` characters)
-  - `S3_BUCKET`
-  - `S3_REGION` (do **not** use `AWS_REGION` — Amplify Hosting reserves/forbids variable names starting with `AWS`)
-  - `NEXT_PUBLIC_SITE_URL` (canonical `https://...` URL, no trailing slash)
-  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (verification and password reset emails)
-  - Optional: `TRUSTED_PROXY_HOPS` (default `1` for CloudFront/Amplify)
-  - Do **not** set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ALLOW_TEST_DATA_RESET=true`, or `ALLOW_DIAGNOSTICS=true` in production.
-- **`.env.production` special-character caveat:** `amplify.yml` copies the runtime env vars into `.env.production` via unquoted `env | grep -e '^NAME='`. URL query characters (`?`, `&`, `=`, `@`, `%`) survive intact, while Next.js's `dotenv`/`dotenv-expand` parser treats `#` as a comment and `$` as variable expansion — URL-encode `#` as `%23` and `$` as `%24` in `DATABASE_URL` passwords and avoid `#`/`$` in secrets.
-- **Node 22 setting:** In Amplify Console -> **Build settings -> Build image settings**, select a Node 22 build image (or rely on `.nvmrc` = `22` / `package.json` `engines`).
-- **Compute role requirement:** Attach an IAM **SSR Compute Role** in Amplify Hosting -> **App settings -> IAM roles** with access to the private S3 bucket:
-  - `s3:ListBucket` on the bucket ARN
-  - `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on the bucket object ARN (`/*`)
-- **S3 CORS origins:** In S3 -> **Permissions -> Cross-origin resource sharing (CORS)**, allow `POST` with `AllowedHeaders: ["*"]` from both the Amplify branch domain (`https://<branch>.<appId>.amplifyapp.com`) and your custom production origin(s) (`https://<your-domain>` and `https://www.<your-domain>` if used).
-- **MySQL network access:** Amplify SSR compute (and the build) runs on dynamic AWS IPs without a fixed static egress IP unless attached to a VPC NAT gateway. For Amazon RDS, either make the instance publicly accessible with a security group, a strong password and TLS required (`require_secure_transport=ON`, add `?ssl=true` to `DATABASE_URL`), or reach it through a VPC.
+Notes:
+
+- **Cron:** `vercel.json` schedules `GET /api/cron/expire-orders` once a day (Vercel sends
+  `Authorization: Bearer <CRON_SECRET>`). Pending orders are also expired when an admin opens
+  the dashboard (at most every 10 minutes). On a Pro plan you can make the schedule hourly
+  (`0 * * * *`).
+- Every route runs on the Node.js runtime; nothing uses the Edge runtime.
+- `amplify.yml` is only used by AWS Amplify and can be deleted if you do not deploy there.
 
 ## Production checklist
 
@@ -136,15 +137,15 @@ Replace prices and photos from the admin. The home page images live in `public/i
   - `DATABASE_URL` — MySQL 8 / MariaDB 10.6+ connection string. Tables come from `prisma migrate deploy`. Expired rate limit and email token rows are purged by the order expiry job (MySQL has no TTL index).
   - `AUTH_SECRET` — Random **32+ character** secret.
   - `ORDER_TOKEN_SECRET` — Random **32+ character** secret (different from `AUTH_SECRET`).
-  - `CRON_SECRET` — Random **32+ character** secret used in the `x-cron-secret` (or `Authorization: Bearer`) header for `POST /api/cron/expire-orders`.
+  - `CRON_SECRET` — Random **32+ character** secret used in the `x-cron-secret` (or `Authorization: Bearer`) header for `/api/cron/expire-orders` (Vercel Cron sends it automatically).
   - `NEXT_PUBLIC_SITE_URL` — Canonical HTTPS URL of the storefront (no trailing slash), required in production for metadata, canonical links, sitemap, and `robots.txt`.
-  - `S3_REGION` — Set at **both build time** (embedded in `Content-Security-Policy` headers in `next.config.ts`) and **runtime** (AWS SDK S3 client). Use `S3_REGION` instead of `AWS_REGION` on Amplify (`AWS_REGION` only acts as a local-dev fallback when `S3_REGION` is omitted).
+  - `S3_REGION` — Set at **both build time** (embedded in `Content-Security-Policy` headers in `next.config.ts`) and **runtime** (AWS SDK S3 client). Use `S3_REGION`, not `AWS_REGION` (`AWS_REGION` only acts as a local-dev fallback).
   - `S3_BUCKET` — Private S3 bucket name (`Block All Public Access` enabled, CORS allowing `POST` from `NEXT_PUBLIC_SITE_URL`).
-  - `ALLOW_TEST_DATA_RESET` — Keep `false` or unset in production (`src/lib/env.ts` fails startup if `"true"` when `NODE_ENV=production`).
+  - `ALLOW_TEST_DATA_RESET` — Keep `false` or unset in production (`src/server/config/env.ts` fails startup if `"true"` when `NODE_ENV=production`).
   - `TRUSTED_PROXY_HOPS` — Integer count (`1–10`, default `1`) of trusted reverse proxies/CDNs in front of the app (`getClientIp` selects the entry `TRUSTED_PROXY_HOPS` positions from the end of `x-forwarded-for`).
-  - `ALLOW_DIAGNOSTICS` / `ALLOW_PROD_DIAGNOSTICS` — Keep `false` (or unset) in production (`src/lib/env.ts` fails startup if `ALLOW_DIAGNOSTICS=true` in production unless `ALLOW_PROD_DIAGNOSTICS=true` is also explicitly set). Only enable both temporarily to hit `GET /api/admin/diagnostics/ip` as owner once on Amplify to confirm `TRUSTED_PROXY_HOPS`, then set both back to `false`.
-  - Leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` **unset** in production so the Amplify SSR compute role is used automatically.
-- **IAM permissions for the SSR compute role:**
+  - `ALLOW_DIAGNOSTICS` / `ALLOW_PROD_DIAGNOSTICS` — Keep `false` (or unset) in production (`src/server/config/env.ts` fails startup if `ALLOW_DIAGNOSTICS=true` in production unless `ALLOW_PROD_DIAGNOSTICS=true` is also explicitly set). Only enable both temporarily to hit `GET /api/admin/diagnostics/ip` as owner once in production to confirm `TRUSTED_PROXY_HOPS`, then set both back to `false`.
+  - `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` — required on Vercel. Leave them unset only on hosting with an IAM role (for example AWS Amplify).
+- **IAM permissions for that access key (or role):**
   - `s3:ListBucket` on `arn:aws:s3:::<S3_BUCKET>`
   - `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on `arn:aws:s3:::<S3_BUCKET>/*`
 - **Content Security Policy notes:**
@@ -152,5 +153,5 @@ Replace prices and photos from the admin. The home page images live in `public/i
   - `'unsafe-inline'` is retained in `script-src` and `style-src` because CSP is configured statically in `next.config.ts` (without per-request nonces), which Next.js App Router requires for inline RSC hydration/JSON-LD scripts and React/Next.js inline `style` attributes.
 - **Initial owner seed & cron setup:**
   - Run `npm run seed` once against the production DB, then sign in at `/ar/admin/login` as `admin` / `123` straight away: the account stays locked to the password page until you choose a new password.
-  - Schedule `POST https://<domain>/api/cron/expire-orders` hourly (e.g., AWS EventBridge Scheduler) sending `x-cron-secret: <CRON_SECRET>`.
+  - On Vercel the cron in `vercel.json` is enough. Elsewhere, call `POST https://<domain>/api/cron/expire-orders` hourly with `x-cron-secret: <CRON_SECRET>`.
   - Configure health checks against `GET /api/health` (returns `{ "ok": true }` on HTTP 200).
