@@ -1,8 +1,9 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
+import type { Banner } from "@/generated/prisma/client";
 import type { LocalizedText } from "@/shared/types/product";
+import { opt } from "./_util";
 
 export interface BannerDoc {
-  _id: Types.ObjectId;
+  _id: string;
   title: LocalizedText;
   subtitle: LocalizedText;
   image: string;
@@ -16,31 +17,19 @@ export interface BannerDoc {
   updatedAt: Date;
 }
 
-const localizedTextSchema = new Schema<LocalizedText>(
-  {
-    ar: { type: String, default: "", trim: true },
-    en: { type: String, default: "", trim: true },
-  },
-  { _id: false },
-);
-
-const bannerSchema = new Schema<BannerDoc>(
-  {
-    title: { type: localizedTextSchema, required: true },
-    subtitle: { type: localizedTextSchema, default: () => ({ ar: "", en: "" }) },
-    image: { type: String, required: true, trim: true },
-    imageKey: { type: String, trim: true },
-    link: { type: String, default: "", trim: true },
-    active: { type: Boolean, default: true },
-    sortOrder: { type: Number, default: 0 },
-    version: { type: Number, default: 1, min: 1 },
-    updatedBy: { type: String, trim: true },
-  },
-  { timestamps: true },
-);
-
-bannerSchema.index({ active: 1, sortOrder: 1 });
-
-export const BannerModel: Model<BannerDoc> =
-  (mongoose.models.Banner as Model<BannerDoc> | undefined) ||
-  mongoose.model<BannerDoc>("Banner", bannerSchema);
+export function toBannerDoc(row: Banner): BannerDoc {
+  return {
+    _id: row.id,
+    title: { ar: row.titleAr, en: row.titleEn },
+    subtitle: { ar: row.subtitleAr, en: row.subtitleEn },
+    image: row.image,
+    imageKey: opt(row.imageKey),
+    link: row.link,
+    active: row.active,
+    sortOrder: row.sortOrder,
+    version: row.version,
+    updatedBy: opt(row.updatedBy),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}

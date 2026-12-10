@@ -1,8 +1,9 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
+import type { ShippingZone } from "@/generated/prisma/client";
 import type { LocalizedText } from "@/shared/types/product";
+import { opt } from "./_util";
 
 export interface ShippingZoneDoc {
-  _id: Types.ObjectId;
+  _id: string;
   governorate: LocalizedText;
   fee: number;
   active: boolean;
@@ -12,28 +13,15 @@ export interface ShippingZoneDoc {
   updatedAt: Date;
 }
 
-const localizedTextSchema = new Schema<LocalizedText>(
-  {
-    ar: { type: String, required: true, trim: true },
-    en: { type: String, required: true, trim: true },
-  },
-  { _id: false },
-);
-
-const shippingZoneSchema = new Schema<ShippingZoneDoc>(
-  {
-    governorate: { type: localizedTextSchema, required: true },
-    fee: { type: Number, required: true, min: 0 },
-    active: { type: Boolean, default: true },
-    version: { type: Number, default: 1, min: 1 },
-    updatedBy: { type: String, trim: true },
-  },
-  { timestamps: true },
-);
-
-shippingZoneSchema.index({ "governorate.en": 1 }, { unique: true });
-shippingZoneSchema.index({ active: 1 });
-
-export const ShippingZoneModel: Model<ShippingZoneDoc> =
-  (mongoose.models.ShippingZone as Model<ShippingZoneDoc> | undefined) ||
-  mongoose.model<ShippingZoneDoc>("ShippingZone", shippingZoneSchema);
+export function toShippingZoneDoc(row: ShippingZone): ShippingZoneDoc {
+  return {
+    _id: row.id,
+    governorate: { ar: row.governorateAr, en: row.governorateEn },
+    fee: row.fee,
+    active: row.active,
+    version: row.version,
+    updatedBy: opt(row.updatedBy),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}

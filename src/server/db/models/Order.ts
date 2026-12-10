@@ -1,5 +1,6 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
+import type { Order, OrderItem, Prisma } from "@/generated/prisma/client";
 import type { LocalizedText } from "@/shared/types/product";
+import { jsonArray, jsonObject, opt, toDate } from "./_util";
 
 export type PaymentMethod = "instapay" | "vodafone_cash";
 export type OrderStatus =
@@ -18,7 +19,7 @@ export interface OrderItemCustomizationDoc {
 }
 
 export interface OrderItemDoc {
-  productId: Types.ObjectId;
+  productId: string;
   slug: string;
   name: LocalizedText;
   image: string;
@@ -42,7 +43,7 @@ export interface OrderStatusHistoryDoc {
 }
 
 export interface OrderInternalNoteDoc {
-  _id?: Types.ObjectId;
+  _id?: string;
   text: string;
   authorId: string;
   authorName: string;
@@ -63,10 +64,10 @@ export interface OrderReceiptHistoryDoc {
 }
 
 export interface OrderDoc {
-  _id: Types.ObjectId;
+  _id: string;
   orderNumber: string;
   /** Set when a signed-in customer placed the order. */
-  customerId?: Types.ObjectId;
+  customerId?: string;
   customer: {
     name: string;
     phone: string;
@@ -97,162 +98,120 @@ export interface OrderDoc {
   updatedAt: Date;
 }
 
-const localizedTextSchema = new Schema<LocalizedText>(
-  {
-    ar: { type: String, required: true },
-    en: { type: String, required: true },
-  },
-  { _id: false },
-);
+/** Load an order together with its lines, in their original order. */
+export const ORDER_WITH_ITEMS = {
+  items: { orderBy: { position: "asc" } },
+} as const satisfies Prisma.OrderInclude;
 
-const orderItemCustomizationSchema = new Schema<OrderItemCustomizationDoc>(
-  {
-    type: { type: String, enum: ["text", "photo"], required: true },
-    text: { type: String, trim: true },
-    photoKey: { type: String, trim: true },
-  },
-  { _id: false },
-);
+export type OrderRow = Order & { items?: OrderItem[] };
 
-const orderItemSchema = new Schema<OrderItemDoc>(
-  {
-    productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
-    slug: { type: String, required: true },
-    name: { type: localizedTextSchema, required: true },
-    image: { type: String, required: true },
-    unitPrice: { type: Number, required: true, min: 0 },
-    quantity: { type: Number, required: true, min: 1 },
-    variant: {
-      size: { type: String },
-      material: { type: String },
-      color: { type: String },
-    },
-    customization: { type: orderItemCustomizationSchema },
-  },
-  { _id: false },
-);
+export function toOrderItemDoc(row: OrderItem): OrderItemDoc {
+  const variant = jsonObject<OrderItemDoc["variant"]>(row.variant);
+  const customization = jsonObject<OrderItemCustomizationDoc>(row.customization);
+  return {
+    productId: row.productId,
+    slug: row.slug,
+    name: { ar: row.nameAr, en: row.nameEn },
+    image: row.image,
+    unitPrice: row.unitPrice,
+    quantity: row.quantity,
+    ...(variant ? { variant } : {}),
+    ...(customization ? { customization } : {}),
+  };
+}
 
-const statusHistorySchema = new Schema<OrderStatusHistoryDoc>(
-  {
-    fromStatus: {
-      type: String,
-      enum: [
-        "pending_payment",
-        "payment_review",
-        "confirmed",
-        "preparing",
-        "shipped",
-        "delivered",
-        "cancelled",
-      ],
-    },
-    status: {
-      type: String,
-      enum: [
-        "pending_payment",
-        "payment_review",
-        "confirmed",
-        "preparing",
-        "shipped",
-        "delivered",
-        "cancelled",
-      ],
-      required: true,
-    },
-    note: { type: String, trim: true },
-    changedBy: { type: String, trim: true },
-    changedByName: { type: String, trim: true },
-    changedAt: { type: Date, default: Date.now },
-  },
-  { _id: false },
-);
+/** Status history as stored in JSON (dates as ISO strings). */
+export type StoredStatusHistoryEntry = Omit<OrderStatusHistoryDoc, "changedAt"> & {
+  changedAt: string;
+};
+type StoredNote = Omit<OrderInternalNoteDoc, "createdAt" | "_id"> & {
+  id?: string;
+  createdAt: string;
+};
+type StoredReceipt = Omit<OrderReceiptHistoryDoc, "uploadedAt" | "replacedAt"> & {
+  uploadedAt: string;
+  replacedAt: string;
+};
+type StoredTracking = Omit<OrderTrackingDoc, "shippedAt"> & { shippedAt?: string };
 
-const internalNoteSchema = new Schema<OrderInternalNoteDoc>(
-  {
-    text: { type: String, required: true, trim: true },
-    authorId: { type: String, required: true, trim: true },
-    authorName: { type: String, required: true, trim: true },
-    createdAt: { type: Date, default: Date.now },
-  },
-  { _id: true },
-);
-
-const trackingSchema = new Schema<OrderTrackingDoc>(
-  {
-    courier: { type: String, trim: true },
-    trackingNumber: { type: String, trim: true },
-    shippedAt: { type: Date },
-  },
-  { _id: false },
-);
-
-const receiptHistorySchema = new Schema<OrderReceiptHistoryDoc>(
-  {
-    key: { type: String, required: true, trim: true },
-    uploadedAt: { type: Date, required: true },
-    replacedAt: { type: Date, required: true },
-    rejectionReason: { type: String, trim: true },
-  },
-  { _id: false },
-);
-
-const orderSchema = new Schema<OrderDoc>(
-  {
-    orderNumber: { type: String, required: true, unique: true, trim: true },
-    customerId: { type: Schema.Types.ObjectId, ref: "Customer", index: true },
+/**
+ * Maps an `orders` row (with `items` when loaded) to the document shape the services use.
+ * Without `items`, the order's `items` list is empty.
+ */
+export function toOrderDoc(row: OrderRow): OrderDoc {
+  const tracking = jsonObject<StoredTracking>(row.tracking);
+  return {
+    _id: row.id,
+    orderNumber: row.orderNumber,
+    customerId: opt(row.customerId),
     customer: {
-      name: { type: String, required: true, trim: true },
-      phone: { type: String, required: true, trim: true },
-      email: { type: String, trim: true, lowercase: true },
-      address: { type: String, required: true, trim: true },
-      governorate: { type: String, required: true, trim: true },
-      governorateLabel: { type: localizedTextSchema },
+      name: row.customerName,
+      phone: row.customerPhone,
+      email: opt(row.customerEmail),
+      address: row.customerAddress,
+      governorate: row.governorate,
+      ...(row.governorateAr !== null && row.governorateEn !== null
+        ? { governorateLabel: { ar: row.governorateAr, en: row.governorateEn } }
+        : {}),
     },
-    items: { type: [orderItemSchema], required: true },
-    subtotal: { type: Number, required: true, min: 0 },
-    shippingFee: { type: Number, required: true, min: 0 },
-    discount: { type: Number, required: true, min: 0, default: 0 },
-    total: { type: Number, required: true, min: 0 },
-    paymentMethod: {
-      type: String,
-      enum: ["instapay", "vodafone_cash"],
-      required: true,
-    },
-    receiptKey: { type: String, trim: true },
-    receiptHistory: { type: [receiptHistorySchema], default: [] },
-    paymentRejectionReason: { type: String, trim: true },
-    couponCode: { type: String, trim: true, uppercase: true },
-    idempotencyKey: { type: String, trim: true },
-    stockRestored: { type: Boolean, default: false },
-    status: {
-      type: String,
-      enum: [
-        "pending_payment",
-        "payment_review",
-        "confirmed",
-        "preparing",
-        "shipped",
-        "delivered",
-        "cancelled",
-      ],
-      default: "pending_payment",
-    },
-    statusHistory: { type: [statusHistorySchema], default: [] },
-    internalNotes: { type: [internalNoteSchema], default: [] },
-    tracking: { type: trackingSchema },
-    version: { type: Number, default: 1, min: 1 },
-    notes: { type: String, trim: true },
-  },
-  { timestamps: true },
-);
+    items: (row.items ?? []).map(toOrderItemDoc),
+    subtotal: row.subtotal,
+    shippingFee: row.shippingFee,
+    discount: row.discount,
+    total: row.total,
+    paymentMethod: row.paymentMethod,
+    receiptKey: opt(row.receiptKey),
+    receiptHistory: jsonArray<StoredReceipt>(row.receiptHistory).map((entry) => ({
+      ...entry,
+      uploadedAt: toDate(entry.uploadedAt),
+      replacedAt: toDate(entry.replacedAt),
+    })),
+    paymentRejectionReason: opt(row.paymentRejectionReason),
+    couponCode: opt(row.couponCode),
+    idempotencyKey: opt(row.idempotencyKey),
+    stockRestored: row.stockRestored,
+    status: row.status,
+    statusHistory: jsonArray<StoredStatusHistoryEntry>(row.statusHistory).map(
+      (entry) => ({ ...entry, changedAt: toDate(entry.changedAt) }),
+    ),
+    internalNotes: jsonArray<StoredNote>(row.internalNotes).map(({ id, ...note }) => ({
+      ...note,
+      ...(id ? { _id: id } : {}),
+      createdAt: toDate(note.createdAt),
+    })),
+    ...(tracking
+      ? {
+          tracking: {
+            ...(tracking.courier ? { courier: tracking.courier } : {}),
+            ...(tracking.trackingNumber
+              ? { trackingNumber: tracking.trackingNumber }
+              : {}),
+            ...(tracking.shippedAt ? { shippedAt: toDate(tracking.shippedAt) } : {}),
+          },
+        }
+      : {}),
+    version: row.version,
+    notes: opt(row.notes),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
 
-orderSchema.index({ status: 1, createdAt: -1 });
-orderSchema.index({ status: 1, createdAt: 1 });
-orderSchema.index({ status: 1, updatedAt: 1 });
-orderSchema.index({ createdAt: -1 });
-orderSchema.index({ "customer.phone": 1 });
-orderSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
+/** A status history entry ready to append to the JSON column. */
+export function statusHistoryEntry(
+  entry: Omit<OrderStatusHistoryDoc, "changedAt"> & { changedAt?: Date },
+): StoredStatusHistoryEntry {
+  return {
+    ...(entry.fromStatus ? { fromStatus: entry.fromStatus } : {}),
+    status: entry.status,
+    ...(entry.note ? { note: entry.note } : {}),
+    ...(entry.changedBy ? { changedBy: entry.changedBy } : {}),
+    ...(entry.changedByName ? { changedByName: entry.changedByName } : {}),
+    changedAt: (entry.changedAt ?? new Date()).toISOString(),
+  };
+}
 
-export const OrderModel: Model<OrderDoc> =
-  (mongoose.models.Order as Model<OrderDoc> | undefined) ||
-  mongoose.model<OrderDoc>("Order", orderSchema);
+/** The status history column of a row, as stored. */
+export function storedStatusHistory(row: Pick<Order, "statusHistory">) {
+  return jsonArray<StoredStatusHistoryEntry>(row.statusHistory);
+}

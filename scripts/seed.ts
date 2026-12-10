@@ -1,17 +1,9 @@
 import { config as loadEnv } from "dotenv";
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
+import { newId } from "@/server/db/ids";
 import { sampleProducts } from "./data/products";
-import {
-  AdminUserModel,
-  AuthTokenModel,
-  CustomerModel,
-  ProductModel,
-  SettingsModel,
-  ShippingZoneModel,
-  type ProductVariantGroupDoc,
-} from "@/server/db/models";
+import { SETTINGS_ID, type ProductVariantGroupDoc } from "@/server/db/models";
 import {
   PRODUCT_CATEGORIES,
   type ColorKey,
@@ -124,123 +116,109 @@ async function seed(): Promise<void> {
     );
   }
 
-  await connectDB();
+  const db = getDb();
 
+  // Every step only inserts what is missing, so the seed can run again safely.
   let productsInserted = 0;
   let productsExisting = 0;
   for (const [index, product] of sampleProducts.entries()) {
-    const result = await ProductModel.updateOne(
-      { slug: product.slug },
-      {
-        $setOnInsert: {
-          slug: product.slug,
-          category: product.category,
-          name: product.name,
-          description: product.description,
-          price: product.price,
-          ...(product.compareAtPrice !== undefined
-            ? { compareAtPrice: product.compareAtPrice }
-            : {}),
-          images: product.images,
-          variants: buildVariantGroups(product),
-          stock: product.stock,
-          isCustomizable: product.isCustomizable,
-          customization: product.customization,
-          active: true,
-          featured: Boolean(product.isFeatured),
-          sortOrder: index + 1,
-        },
+    const exists = await db.product.findUnique({
+      where: { slug: product.slug },
+      select: { id: true },
+    });
+    if (exists) {
+      productsExisting += 1;
+      continue;
+    }
+    await db.product.create({
+      data: {
+        id: newId(),
+        slug: product.slug,
+        category: product.category,
+        nameAr: product.name.ar,
+        nameEn: product.name.en,
+        descriptionAr: product.description.ar,
+        descriptionEn: product.description.en,
+        price: product.price,
+        compareAtPrice: product.compareAtPrice ?? null,
+        images: product.images,
+        variants: buildVariantGroups(product) as unknown as object[],
+        stock: product.stock,
+        isCustomizable: product.isCustomizable,
+        allowText: product.customization.allowText,
+        allowPhoto: product.customization.allowPhoto,
+        maxChars: product.customization.maxChars,
+        active: true,
+        featured: Boolean(product.isFeatured),
+        sortOrder: index + 1,
       },
-      { upsert: true },
-    );
-    if (result.upsertedCount > 0) productsInserted += 1;
-    else productsExisting += 1;
+    });
+    productsInserted += 1;
   }
 
   let zonesInserted = 0;
   let zonesExisting = 0;
   for (const zone of EGYPT_GOVERNORATES) {
-    const result = await ShippingZoneModel.updateOne(
-      { "governorate.en": zone.governorate.en },
-      {
-        $setOnInsert: {
-          governorate: zone.governorate,
-          fee: zone.fee,
-          active: true,
-        },
+    const exists = await db.shippingZone.findUnique({
+      where: { governorateEn: zone.governorate.en },
+      select: { id: true },
+    });
+    if (exists) {
+      zonesExisting += 1;
+      continue;
+    }
+    await db.shippingZone.create({
+      data: {
+        id: newId(),
+        governorateAr: zone.governorate.ar,
+        governorateEn: zone.governorate.en,
+        fee: zone.fee,
+        active: true,
       },
-      { upsert: true },
-    );
-    if (result.upsertedCount > 0) zonesInserted += 1;
-    else zonesExisting += 1;
+    });
+    zonesInserted += 1;
   }
 
-  const settingsResult = await SettingsModel.updateOne(
-    { singletonKey: "default" },
-    {
-      $setOnInsert: {
-        singletonKey: "default",
+  const settingsExists = await db.settings.findUnique({
+    where: { id: SETTINGS_ID },
+    select: { id: true },
+  });
+  if (!settingsExists) {
+    await db.settings.create({
+      data: {
+        id: SETTINGS_ID,
         instapayHandle: "ser.accessories@instapay",
         vodafoneCashNumber: "01000000000",
         whatsappNumber: "201000000000",
         contactEmail: "hello@ser-accessories.com",
         freeShippingThreshold: 2500,
       },
-    },
-    { upsert: true },
-  );
-
-  // Products from the previous jewelry catalog are hidden (kept for order history).
-  const retired = await ProductModel.updateMany(
-    { category: { $nin: [...PRODUCT_CATEGORIES] }, active: true },
-    { $set: { active: false } },
-    { runValidators: false },
-  );
-
-  // Admins created before usernames existed get one from their email address.
-  const legacyAdmins = await AdminUserModel.find({ username: { $exists: false } })
-    .select({ email: 1 })
-    .lean<Array<{ _id: mongoose.Types.ObjectId; email?: string }>>()
-    .exec();
-  for (const legacy of legacyAdmins) {
-    const base =
-      (legacy.email?.split("@")[0] ?? "admin")
-        .toLowerCase()
-        .replace(/[^a-z0-9._-]/g, "") || "admin";
-    let candidate = base;
-    for (let n = 2; await AdminUserModel.exists({ username: candidate }).exec(); n += 1) {
-      candidate = `${base}${n}`;
-    }
-    await AdminUserModel.updateOne(
-      { _id: legacy._id },
-      { $set: { username: candidate } },
-    ).exec();
-    console.log(
-      `- Admin ${legacy.email ?? legacy._id.toString()} can now sign in as "${candidate}"`,
-    );
+    });
   }
 
-  // Rebuild the account indexes to match the models (replaces the old non-partial unique
-  // email index on admins, adds the username, customer and one-time token TTL indexes).
-  await AdminUserModel.syncIndexes();
-  await CustomerModel.syncIndexes();
-  await AuthTokenModel.syncIndexes();
+  // Products in a category the store no longer sells are hidden (kept for order history).
+  const retired = await db.product.updateMany({
+    where: { category: { notIn: [...PRODUCT_CATEGORIES] }, active: true },
+    data: { active: false },
+  });
 
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
-  const adminResult = await AdminUserModel.updateOne(
-    { username: ADMIN_USERNAME },
-    {
-      $setOnInsert: {
+  const adminExists = await db.adminUser.findUnique({
+    where: { username: ADMIN_USERNAME },
+    select: { id: true },
+  });
+  if (!adminExists) {
+    await db.adminUser.create({
+      data: {
+        id: newId(),
         username: ADMIN_USERNAME,
-        passwordHash,
+        passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12),
         name: "Store admin",
         role: "owner",
         active: true,
         mustChangePassword: true,
       },
-    },
-    { upsert: true },
-  );
+    });
+  }
 
   console.log("Seed complete:");
   console.log(
@@ -249,12 +227,10 @@ async function seed(): Promise<void> {
   console.log(
     `- ShippingZones: ${zonesInserted} inserted, ${zonesExisting} already existed`,
   );
+  console.log(`- Settings: ${settingsExists ? "already existed" : "1 inserted"}`);
+  console.log(`- Old catalog products hidden: ${retired.count}`);
   console.log(
-    `- Settings: ${settingsResult.upsertedCount > 0 ? "1 inserted" : "already existed"}`,
-  );
-  console.log(`- Old catalog products hidden: ${retired.modifiedCount}`);
-  console.log(
-    `- Admin "${ADMIN_USERNAME}": ${adminResult.upsertedCount > 0 ? "created (must change password at first sign in)" : "already existed"}`,
+    `- Admin "${ADMIN_USERNAME}": ${adminExists ? "already existed" : "created (must change password at first sign in)"}`,
   );
 }
 
@@ -265,5 +241,5 @@ seed()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await mongoose.disconnect();
+    await getDb().$disconnect();
   });

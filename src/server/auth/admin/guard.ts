@@ -1,12 +1,9 @@
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "./session";
-import { connectDB } from "@/server/db/connection";
-import {
-  AdminUserModel,
-  type AdminRole,
-  type AdminUserDoc,
-} from "@/server/db/models/AdminUser";
+import { getDb } from "@/server/db/connection";
+import { isValidId } from "@/server/db/ids";
+import type { AdminRole } from "@/server/db/models/AdminUser";
 
 export interface AuthenticatedAdmin {
   id: string;
@@ -29,21 +26,21 @@ interface GuardOptions {
 
 export async function verifyActiveAdmin(): Promise<AuthenticatedAdmin | null> {
   const session = await getAdminSession();
-  if (!session) return null;
+  if (!session || !isValidId(session.sub)) return null;
 
-  await connectDB();
-  const user = await AdminUserModel.findById(session.sub)
-    .select({
-      username: 1,
-      email: 1,
-      name: 1,
-      role: 1,
-      active: 1,
-      mustChangePassword: 1,
-      passwordChangedAt: 1,
-    })
-    .lean<AdminUserDoc | null>()
-    .exec();
+  const user = await getDb().adminUser.findUnique({
+    where: { id: session.sub },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      name: true,
+      role: true,
+      active: true,
+      mustChangePassword: true,
+      passwordChangedAt: true,
+    },
+  });
 
   if (!user || !user.active) return null;
 
@@ -54,7 +51,7 @@ export async function verifyActiveAdmin(): Promise<AuthenticatedAdmin | null> {
   }
 
   return {
-    id: user._id.toString(),
+    id: user.id,
     username: user.username,
     ...(user.email ? { email: user.email } : {}),
     name: user.name,

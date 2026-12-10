@@ -20,7 +20,7 @@ src/
                 formatting. Framework free.
   server/       Everything that touches secrets or the database.
     config/       environment validation (env.ts)
-    db/           connection + Mongoose models
+    db/           Prisma client (MySQL), row -> document mappers, ids
     auth/admin/   admin session token, cookie, page/API guards
     auth/customer/customer session token and cookie, getCurrentCustomer()
     email/        SMTP mailer and bilingual email templates
@@ -78,7 +78,7 @@ replayed as the other.
 
 - Customers cannot sign in until they confirm their email.
 - Email links carry 32 random bytes; only a SHA-256 hash is stored (`AuthToken`), tokens
-  are single use, expire (24 h verify, 60 min reset) and MongoDB deletes them via a TTL index.
+  are single use, expire (24 h verify, 60 min reset); expired rows are purged by the order expiry job.
 - Verification is a button press (POST) on the page, not a GET, so mail scanners that
   preview links cannot use the token up.
 - Register, resend and forgot-password give the same answer whether or not the email has

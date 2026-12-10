@@ -2,11 +2,12 @@ import { AppError } from "@/server/errors";
 import { revalidateTag } from "next/cache";
 import type { AuthenticatedAdmin } from "@/server/auth/admin/guard";
 import { CACHE_TAGS } from "@/server/cache-tags";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
+import { newId } from "@/server/db/ids";
 import { verifyS3Object } from "@/server/storage/s3";
 import type { BannerInput, UpdateBannerInput } from "@/shared/schemas/admin-catalog";
 import { toPublicMediaUrl } from "@/shared/schemas/upload";
-import { BannerModel, type BannerDoc } from "@/server/db/models/Banner";
+import { toBannerDoc, type BannerDoc } from "@/server/db/models/Banner";
 import type { LocalizedText } from "@/shared/types/product";
 
 export interface AdminBannerDTO {
@@ -36,20 +37,18 @@ function serializeBanner(doc: BannerDoc): AdminBannerDTO {
 }
 
 export async function listAdminBanners(): Promise<AdminBannerDTO[]> {
-  await connectDB();
-  const docs = await BannerModel.find({})
-    .sort({ sortOrder: 1, createdAt: -1 })
-    .lean<BannerDoc[]>()
-    .exec();
+  const rows = await getDb().banner.findMany({
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
 
-  return docs.map(serializeBanner);
+  return rows.map((row) => serializeBanner(toBannerDoc(row)));
 }
 
 export async function createAdminBanner(
   input: BannerInput,
   admin: AuthenticatedAdmin,
 ): Promise<AdminBannerDTO> {
-  await connectDB();
+  const db = getDb();
 
   let image = toPublicMediaUrl(input.image);
   if (input.imageKey) {
@@ -60,29 +59,28 @@ export async function createAdminBanner(
     image = toPublicMediaUrl(input.imageKey);
   }
 
-  const maxSortDoc = await BannerModel.findOne({})
-    .sort({ sortOrder: -1 })
-    .select({ sortOrder: 1 })
-    .lean<Pick<BannerDoc, "sortOrder"> | null>()
-    .exec();
+  const maxSort = await db.banner.aggregate({ _max: { sortOrder: true } });
+  const nextSort = maxSort._max.sortOrder;
 
-  const created = await BannerModel.create({
-    title: input.title,
-    subtitle: {
-      ar: input.subtitle?.ar ?? "",
-      en: input.subtitle?.en ?? "",
+  const created = await db.banner.create({
+    data: {
+      id: newId(),
+      titleAr: input.title.ar,
+      titleEn: input.title.en,
+      subtitleAr: input.subtitle?.ar ?? "",
+      subtitleEn: input.subtitle?.en ?? "",
+      image,
+      imageKey: input.imageKey || null,
+      link: input.link ?? "",
+      active: input.active,
+      sortOrder: input.sortOrder ?? (nextSort !== null ? nextSort + 1 : 0),
+      version: 1,
+      updatedBy: admin.id,
     },
-    image,
-    ...(input.imageKey ? { imageKey: input.imageKey } : {}),
-    link: input.link ?? "",
-    active: input.active,
-    sortOrder: input.sortOrder ?? (maxSortDoc ? maxSortDoc.sortOrder + 1 : 0),
-    version: 1,
-    updatedBy: admin.id,
   });
 
   revalidateTag(CACHE_TAGS.banners, "max");
-  return serializeBanner(created.toObject() as BannerDoc);
+  return serializeBanner(toBannerDoc(created));
 }
 
 export async function updateAdminBanner(
@@ -90,9 +88,10 @@ export async function updateAdminBanner(
   input: UpdateBannerInput,
   admin: AuthenticatedAdmin,
 ): Promise<AdminBannerDTO> {
-  await connectDB();
+  const db = getDb();
 
-  const current = await BannerModel.findById(id).lean<BannerDoc | null>().exec();
+  const currentRow = await db.banner.findUnique({ where: { id } });
+  const current: BannerDoc | null = currentRow ? toBannerDoc(currentRow) : null;
   if (!current) {
     throw new AppError("BANNER_NOT_FOUND", 404);
   }
@@ -108,55 +107,39 @@ export async function updateAdminBanner(
     image = toPublicMediaUrl(input.imageKey);
   }
 
-  const setFields: Record<string, unknown> = {
-    title: input.title,
-    subtitle: {
-      ar: input.subtitle?.ar ?? "",
-      en: input.subtitle?.en ?? "",
+  const result = await db.banner.updateMany({
+    where: { id, version: input.version },
+    data: {
+      titleAr: input.title.ar,
+      titleEn: input.title.en,
+      subtitleAr: input.subtitle?.ar ?? "",
+      subtitleEn: input.subtitle?.en ?? "",
+      image,
+      imageKey: input.imageKey || null,
+      link: input.link ?? "",
+      active: input.active,
+      ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+      updatedBy: admin.id,
+      version: { increment: 1 },
     },
-    image,
-    link: input.link ?? "",
-    active: input.active,
-    ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
-    updatedBy: admin.id,
-  };
-  const unsetFields: Record<string, 1> = {};
-  if (input.imageKey) {
-    setFields.imageKey = input.imageKey;
-  } else {
-    unsetFields.imageKey = 1;
-  }
+  });
 
-  const updated = await BannerModel.findOneAndUpdate(
-    {
-      _id: id,
-      $or: [
-        { version: input.version },
-        ...(input.version === 1 ? [{ version: { $exists: false } }] : []),
-      ],
-    },
-    {
-      $set: setFields,
-      ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
-      $inc: { version: 1 },
-    },
-    { new: true },
-  )
-    .lean<BannerDoc | null>()
-    .exec();
-
-  if (!updated) {
+  if (result.count === 0) {
     throw new AppError("VERSION_CONFLICT", 409);
   }
 
+  const updated = await db.banner.findUnique({ where: { id } });
+  if (!updated) {
+    throw new AppError("BANNER_NOT_FOUND", 404);
+  }
+
   revalidateTag(CACHE_TAGS.banners, "max");
-  return serializeBanner(updated);
+  return serializeBanner(toBannerDoc(updated));
 }
 
 export async function deleteAdminBanner(id: string): Promise<void> {
-  await connectDB();
-  const res = await BannerModel.deleteOne({ _id: id }).exec();
-  if (res.deletedCount === 0) {
+  const res = await getDb().banner.deleteMany({ where: { id } });
+  if (res.count === 0) {
     throw new AppError("BANNER_NOT_FOUND", 404);
   }
   revalidateTag(CACHE_TAGS.banners, "max");
@@ -166,14 +149,13 @@ export async function reorderAdminBanners(
   orderedIds: string[],
   admin: AuthenticatedAdmin,
 ): Promise<AdminBannerDTO[]> {
-  await connectDB();
-
-  await Promise.all(
+  const db = getDb();
+  await db.$transaction(
     orderedIds.map((id, index) =>
-      BannerModel.updateOne(
-        { _id: id },
-        { $set: { sortOrder: index, updatedBy: admin.id }, $inc: { version: 1 } },
-      ).exec(),
+      db.banner.updateMany({
+        where: { id },
+        data: { sortOrder: index, updatedBy: admin.id, version: { increment: 1 } },
+      }),
     ),
   );
 

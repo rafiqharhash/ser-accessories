@@ -1,10 +1,10 @@
 import { AppError } from "@/server/errors";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
+import { isUniqueViolation } from "@/server/db/errors";
+import { SETTINGS_ID } from "@/server/db/models/Settings";
+import { purgeExpiredRows } from "@/server/db/maintenance";
 import { logError, logInfo } from "@/server/logger";
 import { cancelOrderAndRestoreStock } from "./service";
-import { OrderModel, type OrderDoc } from "@/server/db/models/Order";
-import { RateLimitModel } from "@/server/db/models/RateLimit";
-import { SettingsModel, type SettingsDoc } from "@/server/db/models/Settings";
 
 export const DEFAULT_STALE_ORDER_EXPIRY_HOURS = 72;
 const LAZY_EXPIRY_INTERVAL_MS = 10 * 60 * 1000;
@@ -26,12 +26,18 @@ export async function expireStalePendingOrders(options?: {
   triggeredByName?: string;
   limit?: number;
 }): Promise<ExpireOrdersResult> {
-  await connectDB();
+  const db = getDb();
 
-  const settings = await SettingsModel.findOne({ singletonKey: "default" })
-    .select({ staleOrderExpiryHours: 1 })
-    .lean<Pick<SettingsDoc, "staleOrderExpiryHours"> | null>()
-    .exec();
+  try {
+    await purgeExpiredRows();
+  } catch (error) {
+    logError("purgeExpiredRows", error);
+  }
+
+  const settings = await db.settings.findUnique({
+    where: { id: SETTINGS_ID },
+    select: { staleOrderExpiryHours: true },
+  });
 
   const cutoffHours = Math.max(
     1,
@@ -40,15 +46,12 @@ export async function expireStalePendingOrders(options?: {
   const cutoffDate = new Date(Date.now() - cutoffHours * 60 * 60 * 1000);
   const batchLimit = Math.max(1, Math.min(200, options?.limit ?? 50));
 
-  const staleOrders = await OrderModel.find({
-    status: "pending_payment",
-    updatedAt: { $lte: cutoffDate },
-  })
-    .sort({ updatedAt: 1 })
-    .limit(batchLimit)
-    .select({ _id: 1, version: 1 })
-    .lean<Array<Pick<OrderDoc, "_id" | "version">>>()
-    .exec();
+  const staleOrders = await db.order.findMany({
+    where: { status: "pending_payment", updatedAt: { lte: cutoffDate } },
+    orderBy: { updatedAt: "asc" },
+    take: batchLimit,
+    select: { id: true, version: true },
+  });
 
   let expired = 0;
   let failed = 0;
@@ -56,8 +59,8 @@ export async function expireStalePendingOrders(options?: {
   for (const doc of staleOrders) {
     try {
       await cancelOrderAndRestoreStock({
-        orderId: doc._id.toString(),
-        expectedVersion: doc.version ?? 1,
+        orderId: doc.id,
+        expectedVersion: doc.version,
         fromStatus: "pending_payment",
         note: "payment not completed",
         changedBy: options?.triggeredBy ?? "system:expiry",
@@ -71,7 +74,7 @@ export async function expireStalePendingOrders(options?: {
       }
       failed += 1;
       logError("expireStalePendingOrders item", error, {
-        orderId: doc._id.toString(),
+        orderId: doc.id,
       });
     }
   }
@@ -108,27 +111,23 @@ export async function maybeRunLazyOrderExpiry(): Promise<void> {
   globalForExpiry._lastLazyExpiryRunAt = now;
 
   try {
-    await connectDB();
+    const db = getDb();
 
-    await RateLimitModel.deleteOne({
-      key: LAZY_EXPIRY_KEY,
-      expiresAt: { $lte: new Date(now) },
-    }).exec();
+    await db.rateLimit.deleteMany({
+      where: { key: LAZY_EXPIRY_KEY, expiresAt: { lte: new Date(now) } },
+    });
 
     try {
-      await RateLimitModel.create({
-        key: LAZY_EXPIRY_KEY,
-        count: 1,
-        expiresAt: new Date(now + LAZY_EXPIRY_INTERVAL_MS),
+      await db.rateLimit.create({
+        data: {
+          key: LAZY_EXPIRY_KEY,
+          count: 1,
+          expiresAt: new Date(now + LAZY_EXPIRY_INTERVAL_MS),
+        },
       });
     } catch (error) {
       // Another instance already ran within the last 10 minutes.
-      if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        (error as { code?: number }).code === 11000
-      ) {
+      if (isUniqueViolation(error)) {
         return;
       }
       throw error;

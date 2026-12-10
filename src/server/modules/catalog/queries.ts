@@ -1,8 +1,9 @@
 import { unstable_cache } from "next/cache";
-import { connectDB } from "@/server/db/connection";
+import type { Prisma } from "@/generated/prisma/client";
+import { getDb } from "@/server/db/connection";
 import { CACHE_TAGS } from "@/server/cache-tags";
 import { toPublicMediaUrl } from "@/shared/schemas/upload";
-import { ProductModel, type ProductDoc } from "@/server/db/models/Product";
+import { toProductDoc, type ProductDoc } from "@/server/db/models/Product";
 import {
   COLOR_KEYS,
   MATERIAL_KEYS,
@@ -28,10 +29,6 @@ export interface ProductListQuery {
 
 const VALID_MATERIALS = new Set<MaterialKey>(MATERIAL_KEYS);
 const VALID_COLORS = new Set<ColorKey>(COLOR_KEYS);
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 function toProduct(doc: ProductDoc): Product {
   const sizes: string[] = [];
@@ -96,47 +93,44 @@ function toProduct(doc: ProductDoc): Product {
 }
 
 export async function listProducts(query: ProductListQuery = {}): Promise<Product[]> {
-  await connectDB();
-
-  const filter: Record<string, unknown> = { active: true };
-  if (query.category) filter.category = query.category;
-  if (query.featured !== undefined) filter.featured = query.featured;
-  if (query.inStockOnly) filter.stock = { $gt: 0 };
+  const where: Prisma.ProductWhereInput = { active: true };
+  if (query.category) where.category = query.category;
+  if (query.featured !== undefined) where.featured = query.featured;
+  if (query.inStockOnly) where.stock = { gt: 0 };
 
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-    const priceFilter: Record<string, number> = {};
-    if (query.minPrice !== undefined) priceFilter.$gte = query.minPrice;
-    if (query.maxPrice !== undefined) priceFilter.$lte = query.maxPrice;
-    filter.price = priceFilter;
+    where.price = {
+      ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
+      ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
+    };
   }
 
   const search = query.search?.trim();
   if (search) {
-    const pattern = new RegExp(escapeRegex(search), "i");
-    filter.$or = [
-      { "name.ar": pattern },
-      { "name.en": pattern },
-      { "description.ar": pattern },
-      { "description.en": pattern },
+    // `contains` is case insensitive with MySQL's default utf8mb4 collation.
+    where.OR = [
+      { nameAr: { contains: search } },
+      { nameEn: { contains: search } },
+      { descriptionAr: { contains: search } },
+      { descriptionEn: { contains: search } },
     ];
   }
 
-  const sortOrder: Record<string, 1 | -1> =
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] =
     query.sort === "priceAsc"
-      ? { price: 1, sortOrder: 1 }
+      ? [{ price: "asc" }, { sortOrder: "asc" }]
       : query.sort === "priceDesc"
-        ? { price: -1, sortOrder: 1 }
+        ? [{ price: "desc" }, { sortOrder: "asc" }]
         : query.sort === "newest"
-          ? { createdAt: -1 }
-          : { sortOrder: 1, createdAt: -1 };
+          ? [{ createdAt: "desc" }]
+          : [{ sortOrder: "asc" }, { createdAt: "desc" }];
 
-  const cursor = ProductModel.find(filter).sort(sortOrder);
-  if (query.limit !== undefined && query.limit > 0) {
-    cursor.limit(query.limit);
-  }
-
-  const docs = await cursor.lean<ProductDoc[]>().exec();
-  return docs.map(toProduct);
+  const rows = await getDb().product.findMany({
+    where,
+    orderBy,
+    ...(query.limit !== undefined && query.limit > 0 ? { take: query.limit } : {}),
+  });
+  return rows.map((row) => toProduct(toProductDoc(row)));
 }
 
 const getAllProductsCached = unstable_cache(
@@ -151,13 +145,12 @@ export async function getAllProducts(): Promise<Product[]> {
 
 const getProductSlugsCached = unstable_cache(
   async (): Promise<string[]> => {
-    await connectDB();
-    const docs = await ProductModel.find({ active: true })
-      .select({ slug: 1, _id: 0 })
-      .sort({ sortOrder: 1 })
-      .lean<{ slug: string }[]>()
-      .exec();
-    return docs.map((doc) => doc.slug);
+    const rows = await getDb().product.findMany({
+      where: { active: true },
+      select: { slug: true },
+      orderBy: { sortOrder: "asc" },
+    });
+    return rows.map((row) => row.slug);
   },
   ["products:slugs"],
   { tags: [CACHE_TAGS.products], revalidate: 300 },
@@ -173,11 +166,10 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 
   const getCached = unstable_cache(
     async (): Promise<Product | null> => {
-      await connectDB();
-      const doc = await ProductModel.findOne({ slug: normalized, active: true })
-        .lean<ProductDoc | null>()
-        .exec();
-      return doc ? toProduct(doc) : null;
+      const row = await getDb().product.findFirst({
+        where: { slug: normalized, active: true },
+      });
+      return row ? toProduct(toProductDoc(row)) : null;
     },
     ["products:slug", normalized],
     {
@@ -205,33 +197,33 @@ export async function getRelatedProducts(
 ): Promise<Product[]> {
   const getCached = unstable_cache(
     async (): Promise<Product[]> => {
-      await connectDB();
-      const sameCategory = await ProductModel.find({
-        active: true,
-        slug: { $ne: product.slug },
-        category: product.category,
-      })
-        .sort({ sortOrder: 1, createdAt: -1 })
-        .limit(limit)
-        .lean<ProductDoc[]>()
-        .exec();
+      const db = getDb();
+      const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
+        { sortOrder: "asc" },
+        { createdAt: "desc" },
+      ];
+      const sameCategory = await db.product.findMany({
+        where: { active: true, slug: { not: product.slug }, category: product.category },
+        orderBy,
+        take: limit,
+      });
 
       if (sameCategory.length >= limit) {
-        return sameCategory.map(toProduct);
+        return sameCategory.map((row) => toProduct(toProductDoc(row)));
       }
 
       const remaining = limit - sameCategory.length;
-      const others = await ProductModel.find({
-        active: true,
-        slug: { $ne: product.slug },
-        category: { $ne: product.category },
-      })
-        .sort({ sortOrder: 1, createdAt: -1 })
-        .limit(remaining)
-        .lean<ProductDoc[]>()
-        .exec();
+      const others = await db.product.findMany({
+        where: {
+          active: true,
+          slug: { not: product.slug },
+          category: { not: product.category },
+        },
+        orderBy,
+        take: remaining,
+      });
 
-      return [...sameCategory, ...others].map(toProduct);
+      return [...sameCategory, ...others].map((row) => toProduct(toProductDoc(row)));
     },
     ["products:related", product.slug, product.category, String(limit)],
     { tags: [CACHE_TAGS.products], revalidate: 300 },

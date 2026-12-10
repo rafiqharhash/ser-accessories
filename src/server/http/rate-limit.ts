@@ -1,8 +1,7 @@
 import type { NextRequest } from "next/server";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
 import { getTrustedProxyHops } from "@/server/config/env";
 import { logWarn } from "@/server/logger";
-import { RateLimitModel, type RateLimitDoc } from "@/server/db/models/RateLimit";
 
 const globalForRateLimit = globalThis as typeof globalThis & {
   _loggedXffWarning?: boolean;
@@ -53,17 +52,10 @@ export function getClientIp(request: NextRequest): string {
   return "unknown";
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: number }).code === 11000
-  );
-}
-
 /**
- * MongoDB-backed fixed-window rate limiter using atomic `$inc` + TTL cleanup.
+ * MySQL-backed fixed-window rate limiter. One row per bucket, key and window, incremented
+ * atomically with `INSERT … ON DUPLICATE KEY UPDATE`. Expired windows are purged by the
+ * order expiry job (see `purgeExpiredRows`).
  */
 export async function checkRateLimit(
   bucket: string,
@@ -71,45 +63,28 @@ export async function checkRateLimit(
   maxRequests: number,
   windowMs: number,
 ): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
-  await connectDB();
+  const db = getDb();
 
   const now = Date.now();
   const windowStart = Math.floor(now / windowMs) * windowMs;
   const resetAt = windowStart + windowMs;
   const compositeKey = `${bucket}:${key}:${windowStart}`;
 
-  let doc: RateLimitDoc | null = null;
-  try {
-    doc = await RateLimitModel.findOneAndUpdate(
-      { key: compositeKey },
-      {
-        $inc: { count: 1 },
-        $setOnInsert: { expiresAt: new Date(resetAt) },
-      },
-      { upsert: true, new: true },
-    )
-      .lean<RateLimitDoc | null>()
-      .exec();
-  } catch (error) {
-    // Handle concurrent first-hit upsert race on the unique key cleanly.
-    if (isDuplicateKeyError(error)) {
-      doc = await RateLimitModel.findOneAndUpdate(
-        { key: compositeKey },
-        { $inc: { count: 1 } },
-        { new: true },
-      )
-        .lean<RateLimitDoc | null>()
-        .exec();
-    } else {
-      throw error;
-    }
-  }
+  await db.$executeRaw`
+    INSERT INTO rate_limits (\`key\`, \`count\`, expiresAt)
+    VALUES (${compositeKey}, 1, ${new Date(resetAt)})
+    ON DUPLICATE KEY UPDATE \`count\` = \`count\` + 1`;
 
-  if (!doc) {
+  const row = await db.rateLimit.findUnique({
+    where: { key: compositeKey },
+    select: { count: true },
+  });
+
+  if (!row) {
     return { allowed: true, retryAfterSeconds: 0 };
   }
 
-  if (doc.count > maxRequests) {
+  if (row.count > maxRequests) {
     return {
       allowed: false,
       retryAfterSeconds: Math.max(1, Math.ceil((resetAt - now) / 1000)),

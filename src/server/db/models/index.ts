@@ -1,10 +1,11 @@
-export { AdminUserModel, type AdminRole, type AdminUserDoc } from "./AdminUser";
-export { AuthTokenModel, type AuthTokenDoc, type AuthTokenPurpose } from "./AuthToken";
-export { BannerModel, type BannerDoc } from "./Banner";
-export { CustomerModel, type CustomerDoc } from "./Customer";
-export { CouponModel, type CouponDoc, type CouponType } from "./Coupon";
+export { toAdminUserDoc, type AdminRole, type AdminUserDoc } from "./AdminUser";
+export { type AuthTokenPurpose } from "./AuthToken";
+export { toBannerDoc, type BannerDoc } from "./Banner";
+export { toCustomerDoc, type CustomerDoc } from "./Customer";
+export { toCouponDoc, type CouponDoc, type CouponType } from "./Coupon";
 export {
-  OrderModel,
+  ORDER_WITH_ITEMS,
+  toOrderDoc,
   type OrderDoc,
   type OrderItemCustomizationDoc,
   type OrderItemDoc,
@@ -14,11 +15,11 @@ export {
   type PaymentMethod,
 } from "./Order";
 export {
-  ProductModel,
+  toProductDoc,
   type ProductDoc,
   type ProductVariantGroupDoc,
   type ProductVariantValueDoc,
 } from "./Product";
-export { RateLimitModel, type RateLimitDoc } from "./RateLimit";
-export { SettingsModel, type SettingsDoc } from "./Settings";
-export { ShippingZoneModel, type ShippingZoneDoc } from "./ShippingZone";
+export { type RateLimitDoc } from "./RateLimit";
+export { SETTINGS_ID, toSettingsDoc, type SettingsDoc } from "./Settings";
+export { toShippingZoneDoc, type ShippingZoneDoc } from "./ShippingZone";

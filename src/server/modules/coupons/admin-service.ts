@@ -1,8 +1,10 @@
 import { AppError } from "@/server/errors";
 import type { AuthenticatedAdmin } from "@/server/auth/admin/guard";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
+import { isUniqueViolation } from "@/server/db/errors";
+import { newId } from "@/server/db/ids";
 import type { CouponInput, UpdateCouponInput } from "@/shared/schemas/admin-catalog";
-import { CouponModel, type CouponDoc, type CouponType } from "@/server/db/models/Coupon";
+import { toCouponDoc, type CouponDoc, type CouponType } from "@/server/db/models/Coupon";
 
 export interface AdminCouponDTO {
   id: string;
@@ -37,44 +39,45 @@ function serializeCoupon(doc: CouponDoc): AdminCouponDTO {
 }
 
 export async function listAdminCoupons(): Promise<AdminCouponDTO[]> {
-  await connectDB();
-  const docs = await CouponModel.find({})
-    .sort({ createdAt: -1 })
-    .lean<CouponDoc[]>()
-    .exec();
-
-  return docs.map(serializeCoupon);
+  const rows = await getDb().coupon.findMany({ orderBy: { createdAt: "desc" } });
+  return rows.map((row) => serializeCoupon(toCouponDoc(row)));
 }
 
 export async function createAdminCoupon(
   input: CouponInput,
   admin: AuthenticatedAdmin,
 ): Promise<AdminCouponDTO> {
-  await connectDB();
+  const db = getDb();
 
-  const exists = await CouponModel.exists({ code: input.code }).exec();
+  const exists = await db.coupon.findUnique({
+    where: { code: input.code },
+    select: { id: true },
+  });
   if (exists) {
     throw new AppError("COUPON_CODE_EXISTS", 409);
   }
 
-  const created = await CouponModel.create({
-    code: input.code,
-    type: input.type,
-    value: input.value,
-    ...(input.minSubtotal !== undefined && input.minSubtotal !== null
-      ? { minSubtotal: input.minSubtotal }
-      : {}),
-    ...(input.expiresAt ? { expiresAt: new Date(input.expiresAt) } : {}),
-    ...(input.usageLimit !== undefined && input.usageLimit !== null
-      ? { usageLimit: input.usageLimit }
-      : {}),
-    usedCount: 0,
-    active: input.active,
-    version: 1,
-    updatedBy: admin.id,
-  });
-
-  return serializeCoupon(created.toObject() as CouponDoc);
+  try {
+    const created = await db.coupon.create({
+      data: {
+        id: newId(),
+        code: input.code,
+        type: input.type,
+        value: input.value,
+        minSubtotal: input.minSubtotal ?? null,
+        expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+        usageLimit: input.usageLimit ?? null,
+        usedCount: 0,
+        active: input.active,
+        version: 1,
+        updatedBy: admin.id,
+      },
+    });
+    return serializeCoupon(toCouponDoc(created));
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new AppError("COUPON_CODE_EXISTS", 409);
+    throw error;
+  }
 }
 
 export async function updateAdminCoupon(
@@ -82,79 +85,59 @@ export async function updateAdminCoupon(
   input: UpdateCouponInput,
   admin: AuthenticatedAdmin,
 ): Promise<AdminCouponDTO> {
-  await connectDB();
+  const db = getDb();
 
-  const current = await CouponModel.findById(id).lean<CouponDoc | null>().exec();
+  const current = await db.coupon.findUnique({ where: { id } });
   if (!current) {
     throw new AppError("COUPON_NOT_FOUND", 404);
   }
 
   if (input.code !== current.code) {
-    const conflict = await CouponModel.exists({
-      code: input.code,
-      _id: { $ne: current._id },
-    }).exec();
+    const conflict = await db.coupon.findFirst({
+      where: { code: input.code, id: { not: current.id } },
+      select: { id: true },
+    });
     if (conflict) {
       throw new AppError("COUPON_CODE_EXISTS", 409);
     }
   }
 
-  const setFields: Record<string, unknown> = {
-    code: input.code,
-    type: input.type,
-    value: input.value,
-    active: input.active,
-    updatedBy: admin.id,
-  };
-  const unsetFields: Record<string, 1> = {};
-
-  if (input.minSubtotal !== undefined && input.minSubtotal !== null) {
-    setFields.minSubtotal = input.minSubtotal;
-  } else {
-    unsetFields.minSubtotal = 1;
+  let result;
+  try {
+    result = await db.coupon.updateMany({
+      where: { id, version: input.version },
+      data: {
+        code: input.code,
+        type: input.type,
+        value: input.value,
+        active: input.active,
+        updatedBy: admin.id,
+        minSubtotal: input.minSubtotal ?? null,
+        expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
+        usageLimit: input.usageLimit ?? null,
+        version: { increment: 1 },
+      },
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new AppError("COUPON_CODE_EXISTS", 409);
+    throw error;
   }
 
-  if (input.expiresAt) {
-    setFields.expiresAt = new Date(input.expiresAt);
-  } else {
-    unsetFields.expiresAt = 1;
-  }
-
-  if (input.usageLimit !== undefined && input.usageLimit !== null) {
-    setFields.usageLimit = input.usageLimit;
-  } else {
-    unsetFields.usageLimit = 1;
-  }
-
-  const updated = await CouponModel.findOneAndUpdate(
-    {
-      _id: id,
-      $or: [
-        { version: input.version },
-        ...(input.version === 1 ? [{ version: { $exists: false } }] : []),
-      ],
-    },
-    {
-      $set: setFields,
-      ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
-      $inc: { version: 1 },
-    },
-    { new: true },
-  )
-    .lean<CouponDoc | null>()
-    .exec();
-
-  if (!updated) {
+  if (result.count === 0) {
     throw new AppError("VERSION_CONFLICT", 409);
   }
 
-  return serializeCoupon(updated);
+  const updated = await db.coupon.findUnique({ where: { id } });
+  if (!updated) {
+    throw new AppError("COUPON_NOT_FOUND", 404);
+  }
+  return serializeCoupon(toCouponDoc(updated));
 }
 
 export async function deleteAdminCoupon(id: string): Promise<void> {
-  await connectDB();
+  const db = getDb();
 
-  const coupon = await CouponModel.findById(id).lean<CouponDoc | null>().exec();
+  const coupon = await db.coupon.findUnique({ where: { id } });
   if (!coupon) {
     throw new AppError("COUPON_NOT_FOUND", 404);
   }
@@ -163,5 +146,9 @@ export async function deleteAdminCoupon(id: string): Promise<void> {
     throw new AppError("COUPON_ALREADY_USED", 409);
   }
 
-  await CouponModel.deleteOne({ _id: coupon._id }).exec();
+  // Only delete while still unused (an order may have used it in the meantime).
+  const deleted = await db.coupon.deleteMany({ where: { id, usedCount: 0 } });
+  if (deleted.count === 0) {
+    throw new AppError("COUPON_ALREADY_USED", 409);
+  }
 }

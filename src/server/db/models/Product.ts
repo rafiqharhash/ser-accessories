@@ -1,10 +1,10 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
-import {
-  PRODUCT_CATEGORIES,
-  type LocalizedText,
-  type ProductCategory,
-  type ProductVariantType,
+import type { Product } from "@/generated/prisma/client";
+import type {
+  LocalizedText,
+  ProductCategory,
+  ProductVariantType,
 } from "@/shared/types/product";
+import { jsonArray, opt } from "./_util";
 
 export interface ProductVariantValueDoc {
   key: string;
@@ -25,7 +25,7 @@ export interface ProductImageMetaDoc {
 }
 
 export interface ProductDoc {
-  _id: Types.ObjectId;
+  _id: string;
   slug: string;
   category: ProductCategory;
   name: LocalizedText;
@@ -51,86 +51,87 @@ export interface ProductDoc {
   updatedAt: Date;
 }
 
-const localizedTextSchema = new Schema<LocalizedText>(
-  {
-    ar: { type: String, required: true, trim: true },
-    en: { type: String, required: true, trim: true },
-  },
-  { _id: false },
-);
-
-const variantValueSchema = new Schema<ProductVariantValueDoc>(
-  {
-    key: { type: String, required: true, trim: true },
-    label: { type: localizedTextSchema, required: true },
-    priceDelta: { type: Number },
-    stock: { type: Number, min: 0 },
-  },
-  { _id: false },
-);
-
-const variantGroupSchema = new Schema<ProductVariantGroupDoc>(
-  {
-    // Nested `{ type: ... }` prevents Mongoose from treating `type` as a schema type key.
-    type: {
-      type: String,
-      enum: ["size", "material", "color"],
-      required: true,
-    },
-    values: { type: [variantValueSchema], default: [] },
-  },
-  { _id: false },
-);
-
-const imageMetaSchema = new Schema<ProductImageMetaDoc>(
-  {
-    url: { type: String, required: true, trim: true },
-    key: { type: String, trim: true },
-    alt: {
-      type: new Schema<LocalizedText>(
-        {
-          ar: { type: String, default: "", trim: true },
-          en: { type: String, default: "", trim: true },
-        },
-        { _id: false },
-      ),
-    },
-  },
-  { _id: false },
-);
-
-const productSchema = new Schema<ProductDoc>(
-  {
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    category: { type: String, enum: PRODUCT_CATEGORIES, required: true },
-    name: { type: localizedTextSchema, required: true },
-    description: { type: localizedTextSchema, required: true },
-    price: { type: Number, required: true, min: 0 },
-    compareAtPrice: { type: Number, min: 0 },
-    images: { type: [String], default: [] },
-    imageMeta: { type: [imageMetaSchema], default: undefined },
-    variants: { type: [variantGroupSchema], default: [] },
-    stock: { type: Number, required: true, min: 0, default: 0 },
-    isCustomizable: { type: Boolean, default: false },
+export function toProductDoc(row: Product): ProductDoc {
+  return {
+    _id: row.id,
+    slug: row.slug,
+    category: row.category as ProductCategory,
+    name: { ar: row.nameAr, en: row.nameEn },
+    description: { ar: row.descriptionAr, en: row.descriptionEn },
+    price: row.price,
+    compareAtPrice: opt(row.compareAtPrice),
+    images: jsonArray<string>(row.images),
+    imageMeta: Array.isArray(row.imageMeta)
+      ? (row.imageMeta as unknown as ProductImageMetaDoc[])
+      : undefined,
+    variants: jsonArray<ProductVariantGroupDoc>(row.variants),
+    stock: row.stock,
+    isCustomizable: row.isCustomizable,
     customization: {
-      allowText: { type: Boolean, default: false },
-      allowPhoto: { type: Boolean, default: false },
-      maxChars: { type: Number, min: 0, default: 0 },
+      allowText: row.allowText,
+      allowPhoto: row.allowPhoto,
+      maxChars: row.maxChars,
     },
-    active: { type: Boolean, default: true },
-    featured: { type: Boolean, default: false },
-    sortOrder: { type: Number, default: 0 },
-    version: { type: Number, default: 1, min: 1 },
-    updatedBy: { type: String, trim: true },
-  },
-  { timestamps: true },
-);
+    active: row.active,
+    featured: row.featured,
+    sortOrder: row.sortOrder,
+    version: row.version,
+    updatedBy: opt(row.updatedBy),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
 
-productSchema.index({ category: 1 });
-productSchema.index({ active: 1 });
-productSchema.index({ active: 1, category: 1, sortOrder: 1 });
-productSchema.index({ active: 1, featured: 1, sortOrder: 1 });
+/** Columns for a create or full update, from the document shape. */
+export function productColumns(
+  doc: Omit<ProductDoc, "_id" | "version" | "createdAt" | "updatedAt" | "updatedBy">,
+) {
+  return {
+    slug: doc.slug,
+    category: doc.category,
+    nameAr: doc.name.ar,
+    nameEn: doc.name.en,
+    descriptionAr: doc.description.ar,
+    descriptionEn: doc.description.en,
+    price: doc.price,
+    compareAtPrice: doc.compareAtPrice ?? null,
+    images: doc.images,
+    imageMeta: (doc.imageMeta ?? undefined) as ProductImageMetaDoc[] | undefined,
+    variants: doc.variants,
+    stock: doc.stock,
+    isCustomizable: doc.isCustomizable,
+    allowText: doc.customization.allowText,
+    allowPhoto: doc.customization.allowPhoto,
+    maxChars: doc.customization.maxChars,
+    active: doc.active,
+    featured: doc.featured,
+    sortOrder: doc.sortOrder,
+  };
+}
 
-export const ProductModel: Model<ProductDoc> =
-  (mongoose.models.Product as Model<ProductDoc> | undefined) ||
-  mongoose.model<ProductDoc>("Product", productSchema);
+/**
+ * Adds `delta` to the stock of one variant value that tracks stock. Returns the new
+ * groups, or null when the value is missing, has no stock count, or would go below zero.
+ */
+export function adjustVariantStock(
+  variants: ProductVariantGroupDoc[],
+  type: ProductVariantType,
+  key: string,
+  delta: number,
+): ProductVariantGroupDoc[] | null {
+  let changed = false;
+  const next = variants.map((group) => {
+    if (group.type !== type) return group;
+    return {
+      ...group,
+      values: group.values.map((value) => {
+        if (value.key !== key || typeof value.stock !== "number") return value;
+        const stock = value.stock + delta;
+        if (stock < 0) return value;
+        changed = true;
+        return { ...value, stock };
+      }),
+    };
+  });
+  return changed ? next : null;
+}

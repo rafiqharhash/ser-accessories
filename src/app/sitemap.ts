@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
 import { CATEGORY_SLUGS } from "@/shared/catalog";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
 import { buildAbsoluteUrl } from "@/server/seo";
-import { ProductModel, type ProductDoc } from "@/server/db/models/Product";
 
 export const dynamic = "force-dynamic";
 
@@ -34,12 +33,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    await connectDB();
-    const products = await ProductModel.find({ active: true })
-      .sort({ sortOrder: 1, createdAt: -1 })
-      .select({ slug: 1, updatedAt: 1 })
-      .lean<Array<Pick<ProductDoc, "slug" | "updatedAt">>>()
-      .exec();
+    const products = await getDb().product.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      select: { slug: true, updatedAt: true },
+    });
 
     for (const product of products) {
       const pathSuffix = `/product/${product.slug}`;

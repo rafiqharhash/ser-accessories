@@ -1,7 +1,8 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
+import type { Customer } from "@/generated/prisma/client";
+import { opt } from "./_util";
 
 export interface CustomerDoc {
-  _id: Types.ObjectId;
+  _id: string;
   email: string;
   name: string;
   passwordHash: string;
@@ -16,19 +17,17 @@ export interface CustomerDoc {
   updatedAt: Date;
 }
 
-const customerSchema = new Schema<CustomerDoc>(
-  {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    name: { type: String, required: true, trim: true, maxlength: 100 },
-    passwordHash: { type: String, required: true },
-    locale: { type: String, enum: ["ar", "en"], default: "ar" },
-    emailVerifiedAt: { type: Date },
-    passwordChangedAt: { type: Date },
-    lastLoginAt: { type: Date },
-  },
-  { timestamps: true },
-);
-
-export const CustomerModel: Model<CustomerDoc> =
-  (mongoose.models.Customer as Model<CustomerDoc> | undefined) ||
-  mongoose.model<CustomerDoc>("Customer", customerSchema);
+export function toCustomerDoc(row: Customer): CustomerDoc {
+  return {
+    _id: row.id,
+    email: row.email,
+    name: row.name,
+    passwordHash: row.passwordHash,
+    locale: row.locale,
+    emailVerifiedAt: opt(row.emailVerifiedAt),
+    passwordChangedAt: opt(row.passwordChangedAt),
+    lastLoginAt: opt(row.lastLoginAt),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}

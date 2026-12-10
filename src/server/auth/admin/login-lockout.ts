@@ -1,5 +1,4 @@
-import { connectDB } from "@/server/db/connection";
-import { RateLimitModel, type RateLimitDoc } from "@/server/db/models/RateLimit";
+import { getDb } from "@/server/db/connection";
 
 export { getClientIp } from "@/server/http/rate-limit";
 
@@ -15,15 +14,10 @@ export async function checkLoginRateLimit(key: string): Promise<{
   allowed: boolean;
   retryAfterSeconds: number;
 }> {
-  await connectDB();
-
   const now = Date.now();
-  const record = await RateLimitModel.findOne({
-    key: lockKey(key),
-    expiresAt: { $gt: new Date(now) },
-  })
-    .lean<RateLimitDoc | null>()
-    .exec();
+  const record = await getDb().rateLimit.findFirst({
+    where: { key: lockKey(key), expiresAt: { gt: new Date(now) } },
+  });
 
   if (!record || record.count < MAX_ATTEMPTS) {
     return { allowed: true, retryAfterSeconds: 0 };
@@ -31,51 +25,29 @@ export async function checkLoginRateLimit(key: string): Promise<{
 
   const retryAfterSeconds = Math.max(
     1,
-    Math.ceil((new Date(record.expiresAt).getTime() - now) / 1000),
+    Math.ceil((record.expiresAt.getTime() - now) / 1000),
   );
   return { allowed: false, retryAfterSeconds };
 }
 
 export async function recordFailedLogin(key: string): Promise<void> {
-  await connectDB();
-
+  const db = getDb();
   const now = Date.now();
   const fullKey = lockKey(key);
   const nextExpiry = new Date(now + COOLDOWN_MS);
 
-  // Clear expired record first so old failure counts do not carry past cooldown.
-  await RateLimitModel.deleteOne({
-    key: fullKey,
-    expiresAt: { $lte: new Date(now) },
-  }).exec();
+  // Clear an expired record first so old failure counts do not carry past the cooldown.
+  await db.rateLimit.deleteMany({
+    where: { key: fullKey, expiresAt: { lte: new Date(now) } },
+  });
 
-  try {
-    await RateLimitModel.findOneAndUpdate(
-      { key: fullKey },
-      {
-        $inc: { count: 1 },
-        $set: { expiresAt: nextExpiry },
-      },
-      { upsert: true, new: true },
-    ).exec();
-  } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      (error as { code?: number }).code === 11000
-    ) {
-      await RateLimitModel.updateOne(
-        { key: fullKey },
-        { $inc: { count: 1 }, $set: { expiresAt: nextExpiry } },
-      ).exec();
-      return;
-    }
-    throw error;
-  }
+  // Atomic insert-or-increment; each failure pushes the cooldown out again.
+  await db.$executeRaw`
+    INSERT INTO rate_limits (\`key\`, \`count\`, expiresAt)
+    VALUES (${fullKey}, 1, ${nextExpiry})
+    ON DUPLICATE KEY UPDATE \`count\` = \`count\` + 1, expiresAt = ${nextExpiry}`;
 }
 
 export async function clearLoginRateLimit(key: string): Promise<void> {
-  await connectDB();
-  await RateLimitModel.deleteOne({ key: lockKey(key) }).exec();
+  await getDb().rateLimit.deleteMany({ where: { key: lockKey(key) } });
 }

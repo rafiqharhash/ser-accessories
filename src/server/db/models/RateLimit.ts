@@ -1,24 +1,6 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
-
+/** A row of `rate_limits`: a fixed window counter or a short lived lock. */
 export interface RateLimitDoc {
-  _id: Types.ObjectId;
   key: string;
   count: number;
   expiresAt: Date;
 }
-
-const rateLimitSchema = new Schema<RateLimitDoc>(
-  {
-    key: { type: String, required: true, unique: true },
-    count: { type: Number, required: true, default: 0 },
-    expiresAt: { type: Date, required: true },
-  },
-  { timestamps: false },
-);
-
-// MongoDB TTL index deletes documents once `expiresAt` passes.
-rateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
-
-export const RateLimitModel: Model<RateLimitDoc> =
-  (mongoose.models.RateLimit as Model<RateLimitDoc> | undefined) ||
-  mongoose.model<RateLimitDoc>("RateLimit", rateLimitSchema);

@@ -1,53 +1,48 @@
-import mongoose from "mongoose";
-import { getMongoUri } from "@/server/config/env";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaClient, type Prisma } from "@/generated/prisma/client";
+import { getDatabaseUrl } from "@/server/config/env";
 
-type MongooseCache = {
-  conn: typeof mongoose | null;
-  promise: Promise<typeof mongoose> | null;
+/** The client handed to `getDb().$transaction(async (tx) => …)`. */
+export type Tx = Prisma.TransactionClient;
+
+// Pool settings for serverless SSR: a small pool per instance, short idle time.
+// Values already present in DATABASE_URL win.
+const POOL_DEFAULTS: Record<string, string> = {
+  connectionLimit: "5",
+  connectTimeout: "10000",
+  acquireTimeout: "10000",
+  idleTimeout: "30",
 };
 
-// Cache the connection on `globalThis` so Next.js hot reloads and serverless
-// invocations reuse the same MongoDB connection pool.
-const globalWithMongoose = globalThis as typeof globalThis & {
-  _mongoose?: MongooseCache;
-};
-
-const cache: MongooseCache = (globalWithMongoose._mongoose ??= {
-  conn: null,
-  promise: null,
-});
-
-export async function connectDB(): Promise<typeof mongoose> {
-  const uri = getMongoUri();
-
-  if (cache.conn) {
-    // Discard stale/disconnected cached connections across serverless freezes.
-    if (cache.conn.connection.readyState === 1) {
-      return cache.conn;
-    }
-    cache.conn = null;
-    cache.promise = null;
-  }
-
-  cache.promise ??= mongoose.connect(uri, {
-    bufferCommands: false,
-    maxPoolSize: 10,
-    minPoolSize: 0,
-    maxIdleTimeMS: 30_000,
-    serverSelectionTimeoutMS: 5_000,
-    socketTimeoutMS: 20_000,
-    connectTimeoutMS: 10_000,
-  });
-
+function buildConnectionString(raw: string): string {
   try {
-    cache.conn = await cache.promise;
-  } catch (error) {
-    cache.promise = null;
-    cache.conn = null;
-    throw error;
+    const url = new URL(raw);
+    for (const [key, value] of Object.entries(POOL_DEFAULTS)) {
+      if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+    }
+    return url.toString();
+  } catch {
+    return raw;
   }
-
-  return cache.conn;
 }
 
-export const connectToDatabase = connectDB;
+function createClient(): PrismaClient {
+  const adapter = new PrismaMariaDb(buildConnectionString(getDatabaseUrl()));
+  return new PrismaClient({ adapter });
+}
+
+// Keep one client on `globalThis` so Next.js hot reloads and warm serverless
+// invocations reuse the same connection pool.
+const globalForPrisma = globalThis as typeof globalThis & { _prisma?: PrismaClient };
+
+/**
+ * The shared Prisma client. Created on first use, so importing this module never needs
+ * DATABASE_URL (for example during `next build`).
+ */
+export function getDb(): PrismaClient {
+  globalForPrisma._prisma ??= createClient();
+  return globalForPrisma._prisma;
+}
+
+/** Interactive transactions get more room than Prisma's 5 s default (checkout does several writes). */
+export const TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;

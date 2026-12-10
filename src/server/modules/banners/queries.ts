@@ -1,8 +1,8 @@
 import { unstable_cache } from "next/cache";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
 import { CACHE_TAGS } from "@/server/cache-tags";
 import { toPublicMediaUrl } from "@/shared/schemas/upload";
-import { BannerModel, type BannerDoc } from "@/server/db/models/Banner";
+import { toBannerDoc } from "@/server/db/models/Banner";
 import type { LocalizedText } from "@/shared/types/product";
 
 export interface PublicBannerDTO {
@@ -15,14 +15,13 @@ export interface PublicBannerDTO {
 
 const getActiveBannersCached = unstable_cache(
   async (): Promise<PublicBannerDTO[]> => {
-    await connectDB();
-    const docs = await BannerModel.find({ active: true })
-      .sort({ sortOrder: 1, createdAt: -1 })
-      .lean<BannerDoc[]>()
-      .exec();
+    const rows = await getDb().banner.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+    });
 
-    return docs.map((doc) => ({
-      id: doc._id.toString(),
+    return rows.map(toBannerDoc).map((doc) => ({
+      id: doc._id,
       title: { ar: doc.title.ar, en: doc.title.en },
       subtitle: { ar: doc.subtitle.ar, en: doc.subtitle.en },
       image: toPublicMediaUrl(doc.imageKey || doc.image),

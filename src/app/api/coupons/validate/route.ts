@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
 import { jsonError, jsonOk } from "@/server/http/responses";
-import { connectDB } from "@/server/db/connection";
 import { evaluateCoupon } from "@/server/modules/coupons/evaluate";
 import { checkRateLimit, getClientIp } from "@/server/http/rate-limit";
 import { couponValidateSchema } from "@/shared/schemas/checkout";
@@ -46,7 +45,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await connectDB();
     const result = await evaluateCoupon(parsed.data.code, parsed.data.subtotal);
     if (!result.ok) {
       return jsonError(result.code, "Coupon is not valid", 400, result.details);

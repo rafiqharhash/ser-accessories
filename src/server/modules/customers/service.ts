@@ -1,10 +1,10 @@
 import bcrypt from "bcryptjs";
-import type { Types } from "mongoose";
 import type { Locale } from "@/i18n/routing";
-import { connectDB } from "@/server/db/connection";
-import { AuthTokenModel } from "@/server/db/models/AuthToken";
-import { CustomerModel, type CustomerDoc } from "@/server/db/models/Customer";
-import { OrderModel, type OrderDoc, type OrderStatus } from "@/server/db/models/Order";
+import { getDb } from "@/server/db/connection";
+import { isUniqueViolation } from "@/server/db/errors";
+import { newId } from "@/server/db/ids";
+import { toCustomerDoc, type CustomerDoc } from "@/server/db/models/Customer";
+import type { OrderStatus } from "@/server/db/models/Order";
 import { sendEmail } from "@/server/email/mailer";
 import {
   existingAccountEmail,
@@ -56,11 +56,18 @@ async function sendVerification(
  * The answer is the same whether or not the address was already registered,
  * so the form cannot be used to discover who has an account.
  */
+async function findCustomerByEmail(email: string): Promise<CustomerDoc | null> {
+  const row = await getDb().customer.findUnique({ where: { email } });
+  return row ? toCustomerDoc(row) : null;
+}
+
+async function findCustomerById(id: string): Promise<CustomerDoc | null> {
+  const row = await getDb().customer.findUnique({ where: { id } });
+  return row ? toCustomerDoc(row) : null;
+}
+
 export async function registerCustomer(input: RegisterInput): Promise<void> {
-  await connectDB();
-  const existing = await CustomerModel.findOne({ email: input.email })
-    .lean<CustomerDoc | null>()
-    .exec();
+  const existing = await findCustomerByEmail(input.email);
 
   if (existing?.emailVerifiedAt) {
     await sendEmail(
@@ -77,13 +84,22 @@ export async function registerCustomer(input: RegisterInput): Promise<void> {
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
   // An unverified account belongs to whoever confirms the inbox, so the latest
   // registration replaces the name and password of an earlier unconfirmed one.
-  const customer = await CustomerModel.findOneAndUpdate(
-    { email: input.email },
-    { $set: { name: input.name, passwordHash, locale: input.locale } },
-    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
-  )
-    .lean<CustomerDoc>()
-    .exec();
+  const fields = { name: input.name, passwordHash, locale: input.locale };
+  const upsert = () =>
+    getDb().customer.upsert({
+      where: { email: input.email },
+      update: fields,
+      create: { id: newId(), email: input.email, ...fields },
+    });
+  let row;
+  try {
+    row = await upsert();
+  } catch (error) {
+    // Two registrations for the same new address at once: the second one updates.
+    if (!isUniqueViolation(error)) throw error;
+    row = await upsert();
+  }
+  const customer = toCustomerDoc(row);
 
   try {
     await sendVerification(customer);
@@ -94,26 +110,21 @@ export async function registerCustomer(input: RegisterInput): Promise<void> {
 
 /** Confirms the address. Returns the customer id so the caller can sign them in. */
 export async function verifyCustomerEmail(token: string): Promise<string> {
-  await connectDB();
   const customerId = await consumeToken(token, "verify-email");
   if (!customerId) throw new AppError("TOKEN_INVALID", 400);
 
-  const updated = await CustomerModel.findOneAndUpdate(
-    { _id: customerId },
-    [{ $set: { emailVerifiedAt: { $ifNull: ["$emailVerifiedAt", "$$NOW"] } } }],
-    { returnDocument: "after", updatePipeline: true },
-  )
-    .lean<CustomerDoc | null>()
-    .exec();
+  // Keeps the first verification time if the address was already confirmed.
+  await getDb().customer.updateMany({
+    where: { id: customerId, emailVerifiedAt: null },
+    data: { emailVerifiedAt: new Date() },
+  });
+  const updated = await findCustomerById(customerId);
   if (!updated) throw new AppError("TOKEN_INVALID", 400);
-  return updated._id.toString();
+  return updated._id;
 }
 
 export async function resendVerification(input: EmailRequestInput): Promise<void> {
-  await connectDB();
-  const customer = await CustomerModel.findOne({ email: input.email })
-    .lean<CustomerDoc | null>()
-    .exec();
+  const customer = await findCustomerByEmail(input.email);
   if (!customer || customer.emailVerifiedAt) return;
   await sendVerification(customer).catch((error) =>
     logError("resendVerification", error),
@@ -122,10 +133,7 @@ export async function resendVerification(input: EmailRequestInput): Promise<void
 
 /** Checks the password. Unverified accounts are told to confirm their email first. */
 export async function signInCustomer(input: SignInInput): Promise<string> {
-  await connectDB();
-  const customer = await CustomerModel.findOne({ email: input.email })
-    .lean<CustomerDoc | null>()
-    .exec();
+  const customer = await findCustomerByEmail(input.email);
   const valid = await bcrypt.compare(
     input.password,
     customer?.passwordHash ?? DUMMY_HASH,
@@ -134,18 +142,15 @@ export async function signInCustomer(input: SignInInput): Promise<string> {
   if (!customer || !valid) throw new AppError("INVALID_CREDENTIALS", 401);
   if (!customer.emailVerifiedAt) throw new AppError("EMAIL_NOT_VERIFIED", 403);
 
-  await CustomerModel.updateOne(
-    { _id: customer._id },
-    { $set: { lastLoginAt: new Date() } },
-  ).exec();
-  return customer._id.toString();
+  await getDb().customer.update({
+    where: { id: customer._id },
+    data: { lastLoginAt: new Date() },
+  });
+  return customer._id;
 }
 
 export async function requestPasswordReset(input: EmailRequestInput): Promise<void> {
-  await connectDB();
-  const customer = await CustomerModel.findOne({ email: input.email })
-    .lean<CustomerDoc | null>()
-    .exec();
+  const customer = await findCustomerByEmail(input.email);
   if (!customer) return;
 
   try {
@@ -171,53 +176,42 @@ export async function requestPasswordReset(input: EmailRequestInput): Promise<vo
 
 /** Sets a new password from an emailed link. Proves the inbox, so the email counts as verified. */
 export async function resetCustomerPassword(input: ResetPasswordInput): Promise<string> {
-  await connectDB();
   const customerId = await consumeToken(input.token, "reset-password");
   if (!customerId) throw new AppError("TOKEN_INVALID", 400);
 
   const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
   const now = new Date();
-  const updated = await CustomerModel.findOneAndUpdate(
-    { _id: customerId },
-    [
-      {
-        $set: {
-          // $literal: bcrypt hashes start with "$", which a pipeline would read as a field path.
-          passwordHash: { $literal: passwordHash },
-          passwordChangedAt: now,
-          emailVerifiedAt: { $ifNull: ["$emailVerifiedAt", now] },
-        },
-      },
-    ],
-    { returnDocument: "after", updatePipeline: true },
-  )
-    .lean<CustomerDoc | null>()
-    .exec();
-  if (!updated) throw new AppError("TOKEN_INVALID", 400);
+  const db = getDb();
+  const changed = await db.customer.updateMany({
+    where: { id: customerId },
+    data: { passwordHash, passwordChangedAt: now },
+  });
+  if (changed.count === 0) throw new AppError("TOKEN_INVALID", 400);
+  // Keeps the first verification time if the address was already confirmed.
+  await db.customer.updateMany({
+    where: { id: customerId, emailVerifiedAt: null },
+    data: { emailVerifiedAt: now },
+  });
 
-  await AuthTokenModel.deleteMany({ customerId, purpose: "reset-password" }).exec();
-  return updated._id.toString();
+  await db.authToken.deleteMany({ where: { customerId, purpose: "reset-password" } });
+  return customerId;
 }
 
 export async function updateCustomerProfile(
   customerId: string,
   input: UpdateProfileInput,
 ) {
-  await connectDB();
-  await CustomerModel.updateOne(
-    { _id: customerId },
-    { $set: { name: input.name, ...(input.locale ? { locale: input.locale } : {}) } },
-  ).exec();
+  await getDb().customer.updateMany({
+    where: { id: customerId },
+    data: { name: input.name, ...(input.locale ? { locale: input.locale } : {}) },
+  });
 }
 
 export async function changeCustomerPassword(
   customerId: string,
   input: ChangeCustomerPasswordInput,
 ): Promise<void> {
-  await connectDB();
-  const customer = await CustomerModel.findById(customerId)
-    .lean<CustomerDoc | null>()
-    .exec();
+  const customer = await findCustomerById(customerId);
   if (!customer) throw new AppError("UNAUTHORIZED", 401);
   if (!(await bcrypt.compare(input.currentPassword, customer.passwordHash))) {
     throw new AppError("CURRENT_PASSWORD_INVALID", 400);
@@ -225,15 +219,13 @@ export async function changeCustomerPassword(
   if (await bcrypt.compare(input.newPassword, customer.passwordHash)) {
     throw new AppError("PASSWORD_SAME_AS_CURRENT", 400);
   }
-  await CustomerModel.updateOne(
-    { _id: customer._id },
-    {
-      $set: {
-        passwordHash: await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS),
-        passwordChangedAt: new Date(),
-      },
+  await getDb().customer.update({
+    where: { id: customer._id },
+    data: {
+      passwordHash: await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS),
+      passwordChangedAt: new Date(),
     },
-  ).exec();
+  });
 }
 
 export interface CustomerOrderSummaryDTO {
@@ -251,18 +243,18 @@ export async function listCustomerOrders(customer: {
   id: string;
   email: string;
 }): Promise<CustomerOrderSummaryDTO[]> {
-  await connectDB();
-  const orders = await OrderModel.find({
-    $or: [
-      { customerId: customer.id as unknown as Types.ObjectId },
-      { "customer.email": customer.email },
-    ],
-  })
-    .select({ orderNumber: 1, status: 1, total: 1, items: 1, createdAt: 1 })
-    .sort({ createdAt: -1 })
-    .limit(50)
-    .lean<OrderDoc[]>()
-    .exec();
+  const orders = await getDb().order.findMany({
+    where: { OR: [{ customerId: customer.id }, { customerEmail: customer.email }] },
+    select: {
+      orderNumber: true,
+      status: true,
+      total: true,
+      createdAt: true,
+      items: { select: { quantity: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
 
   return orders.map((order) => ({
     orderNumber: order.orderNumber,
@@ -270,6 +262,6 @@ export async function listCustomerOrders(customer: {
     status: order.status,
     total: order.total,
     itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
-    createdAt: new Date(order.createdAt).toISOString(),
+    createdAt: order.createdAt.toISOString(),
   }));
 }

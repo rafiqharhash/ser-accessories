@@ -1,5 +1,5 @@
-import type { ClientSession } from "mongoose";
-import { CouponModel, type CouponDoc } from "@/server/db/models/Coupon";
+import { getDb, type Tx } from "@/server/db/connection";
+import { toCouponDoc, type CouponDoc } from "@/server/db/models/Coupon";
 
 export type CouponFailureCode =
   | "COUPON_NOT_FOUND"
@@ -20,19 +20,19 @@ export type CouponEvaluationResult =
       details?: Record<string, unknown>;
     };
 
+/** Checks a coupon code against a subtotal. Pass `tx` to read inside a transaction. */
 export async function evaluateCoupon(
   rawCode: string,
   subtotal: number,
-  session?: ClientSession,
+  tx?: Tx,
 ): Promise<CouponEvaluationResult> {
   const code = rawCode.trim().toUpperCase();
   if (!code) {
     return { ok: false, code: "COUPON_NOT_FOUND" };
   }
 
-  const query = CouponModel.findOne({ code });
-  if (session) query.session(session);
-  const coupon = await query.lean<CouponDoc | null>().exec();
+  const row = await (tx ?? getDb()).coupon.findUnique({ where: { code } });
+  const coupon = row ? toCouponDoc(row) : null;
 
   if (!coupon) {
     return { ok: false, code: "COUPON_NOT_FOUND" };

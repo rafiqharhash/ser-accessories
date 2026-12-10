@@ -2,8 +2,8 @@ import { AppError } from "@/server/errors";
 import { revalidateTag } from "next/cache";
 import type { AuthenticatedAdmin } from "@/server/auth/admin/guard";
 import { CACHE_TAGS } from "@/server/cache-tags";
-import { connectDB } from "@/server/db/connection";
-import { ShippingZoneModel, type ShippingZoneDoc } from "@/server/db/models/ShippingZone";
+import { getDb } from "@/server/db/connection";
+import { toShippingZoneDoc, type ShippingZoneDoc } from "@/server/db/models/ShippingZone";
 import type { LocalizedText } from "@/shared/types/product";
 
 export interface AdminShippingZoneDTO {
@@ -25,13 +25,11 @@ function serializeZone(doc: ShippingZoneDoc): AdminShippingZoneDTO {
 }
 
 export async function listAdminShippingZones(): Promise<AdminShippingZoneDTO[]> {
-  await connectDB();
-  const docs = await ShippingZoneModel.find({})
-    .sort({ "governorate.en": 1 })
-    .lean<ShippingZoneDoc[]>()
-    .exec();
+  const rows = await getDb().shippingZone.findMany({
+    orderBy: { governorateEn: "asc" },
+  });
 
-  return docs.map(serializeZone);
+  return rows.map((row) => serializeZone(toShippingZoneDoc(row)));
 }
 
 export async function updateAdminShippingZone(params: {
@@ -41,42 +39,37 @@ export async function updateAdminShippingZone(params: {
   version: number;
   admin: AuthenticatedAdmin;
 }): Promise<AdminShippingZoneDTO> {
-  await connectDB();
+  const db = getDb();
 
-  const current = await ShippingZoneModel.findById(params.id)
-    .lean<ShippingZoneDoc | null>()
-    .exec();
+  const current = await db.shippingZone.findUnique({
+    where: { id: params.id },
+    select: { id: true },
+  });
   if (!current) {
     throw new AppError("ZONE_NOT_FOUND", 404);
   }
 
-  const updated = await ShippingZoneModel.findOneAndUpdate(
-    {
-      _id: params.id,
-      $or: [
-        { version: params.version },
-        ...(params.version === 1 ? [{ version: { $exists: false } }] : []),
-      ],
+  const result = await db.shippingZone.updateMany({
+    where: { id: params.id, version: params.version },
+    data: {
+      fee: Math.round(params.fee),
+      active: params.active,
+      updatedBy: params.admin.id,
+      version: { increment: 1 },
     },
-    {
-      $set: {
-        fee: Math.round(params.fee),
-        active: params.active,
-        updatedBy: params.admin.id,
-      },
-      $inc: { version: 1 },
-    },
-    { new: true },
-  )
-    .lean<ShippingZoneDoc | null>()
-    .exec();
+  });
 
-  if (!updated) {
+  if (result.count === 0) {
     throw new AppError("VERSION_CONFLICT", 409);
   }
 
+  const updated = await db.shippingZone.findUnique({ where: { id: params.id } });
+  if (!updated) {
+    throw new AppError("ZONE_NOT_FOUND", 404);
+  }
+
   revalidateTag(CACHE_TAGS.shippingZones, "max");
-  return serializeZone(updated);
+  return serializeZone(toShippingZoneDoc(updated));
 }
 
 export async function bulkUpdateShippingFee(params: {
@@ -84,15 +77,14 @@ export async function bulkUpdateShippingFee(params: {
   fee: number;
   admin: AuthenticatedAdmin;
 }): Promise<AdminShippingZoneDTO[]> {
-  await connectDB();
-
-  await ShippingZoneModel.updateMany(
-    { _id: { $in: params.ids } },
-    {
-      $set: { fee: Math.round(params.fee), updatedBy: params.admin.id },
-      $inc: { version: 1 },
+  await getDb().shippingZone.updateMany({
+    where: { id: { in: params.ids } },
+    data: {
+      fee: Math.round(params.fee),
+      updatedBy: params.admin.id,
+      version: { increment: 1 },
     },
-  ).exec();
+  });
 
   revalidateTag(CACHE_TAGS.shippingZones, "max");
   return listAdminShippingZones();

@@ -10,10 +10,10 @@ import {
   recordFailedLogin,
 } from "@/server/auth/admin/login-lockout";
 import { setAdminSessionCookie } from "@/server/auth/admin/session";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
 import { logError } from "@/server/logger";
 import { checkRateLimit } from "@/server/http/rate-limit";
-import { AdminUserModel, type AdminUserDoc } from "@/server/db/models/AdminUser";
+import { toAdminUserDoc } from "@/server/db/models/AdminUser";
 
 const IP_LOGIN_LIMIT = 20;
 const IP_LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -64,8 +64,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await connectDB();
-
     const { identifier } = parsed.data;
     const accountIpKey = `${identifier}:${ip}`;
     const lock = await checkLoginRateLimit(accountIpKey);
@@ -79,12 +77,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const user = await AdminUserModel.findOne({
-      active: true,
-      ...(identifier.includes("@") ? { email: identifier } : { username: identifier }),
-    })
-      .lean<AdminUserDoc | null>()
-      .exec();
+    const userRow = await getDb().adminUser.findFirst({
+      where: {
+        active: true,
+        ...(identifier.includes("@") ? { email: identifier } : { username: identifier }),
+      },
+    });
+    const user = userRow ? toAdminUserDoc(userRow) : null;
 
     const passwordMatches = await bcrypt.compare(
       parsed.data.password,
@@ -99,7 +98,7 @@ export async function POST(request: NextRequest) {
     await clearLoginRateLimit(accountIpKey);
 
     const session = {
-      sub: user._id.toString(),
+      sub: user._id,
       username: user.username,
       name: user.name,
       role: user.role,

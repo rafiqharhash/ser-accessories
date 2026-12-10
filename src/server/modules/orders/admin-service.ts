@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { AppError } from "@/server/errors";
+import type { Prisma } from "@/generated/prisma/client";
 import type { AuthenticatedAdmin } from "@/server/auth/admin/guard";
-import { connectDB } from "@/server/db/connection";
+import { getDb, TX_OPTIONS } from "@/server/db/connection";
 import { cancelOrderAndRestoreStock } from "./service";
 import {
   ALLOWED_TRANSITIONS,
@@ -12,12 +14,16 @@ import { getPresignedDownloadUrl } from "@/server/storage/s3";
 import type { AdminOrdersQuery } from "@/shared/schemas/admin-orders";
 import type { AdminRole } from "@/server/db/models/AdminUser";
 import {
-  OrderModel,
+  ORDER_WITH_ITEMS,
+  statusHistoryEntry,
+  storedStatusHistory,
+  toOrderDoc,
   type OrderDoc,
   type OrderStatus,
   type PaymentMethod,
 } from "@/server/db/models/Order";
-import { ProductModel, type ProductDoc } from "@/server/db/models/Product";
+import { jsonArray } from "@/server/db/models/_util";
+import { lockOrder } from "./stock";
 import type { LocalizedText } from "@/shared/types/product";
 
 export interface AdminOrderListItemDTO {
@@ -138,49 +144,41 @@ export function normalizeSearchDigits(raw: string): string {
     .replace(/[\u06F0-\u06F9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0));
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export function buildOrdersFilter(
   query: Partial<AdminOrdersQuery>,
-): Record<string, unknown> {
-  const filter: Record<string, unknown> = {};
+): Prisma.OrderWhereInput {
+  const filter: Prisma.OrderWhereInput = {};
 
   if (query.status && query.status.length > 0) {
-    filter.status = { $in: query.status };
+    filter.status = { in: query.status };
   }
   if (query.paymentMethod) {
     filter.paymentMethod = query.paymentMethod;
   }
   if (query.governorate) {
-    filter["customer.governorate"] = query.governorate;
+    filter.governorate = query.governorate;
   }
   if (query.dateFrom || query.dateTo) {
-    const createdAt: Record<string, Date> = {};
-    if (query.dateFrom) {
-      createdAt.$gte = new Date(`${query.dateFrom}T00:00:00.000Z`);
-    }
-    if (query.dateTo) {
-      createdAt.$lte = new Date(`${query.dateTo}T23:59:59.999Z`);
-    }
-    filter.createdAt = createdAt;
+    filter.createdAt = {
+      ...(query.dateFrom ? { gte: new Date(`${query.dateFrom}T00:00:00.000Z`) } : {}),
+      ...(query.dateTo ? { lte: new Date(`${query.dateTo}T23:59:59.999Z`) } : {}),
+    };
   }
 
   const rawSearch = query.search?.trim();
   if (rawSearch) {
+    // `contains` is case insensitive with MySQL's default utf8mb4 collation.
     const normalized = normalizeSearchDigits(rawSearch);
-    const pattern = new RegExp(escapeRegex(rawSearch), "i");
     const phoneDigits = normalized.replace(/[\s\-().+]+/g, "");
-    const orClauses: Record<string, unknown>[] = [
-      { orderNumber: new RegExp(escapeRegex(normalized), "i") },
-      { "customer.name": pattern },
-      { "customer.phone": new RegExp(escapeRegex(normalized), "i") },
+    const orClauses: Prisma.OrderWhereInput[] = [
+      { orderNumber: { contains: normalized } },
+      { customerName: { contains: rawSearch } },
+      { customerPhone: { contains: normalized } },
     ];
     if (phoneDigits && phoneDigits !== normalized) {
-      orClauses.push({ "customer.phone": new RegExp(escapeRegex(phoneDigits), "i") });
+      orClauses.push({ customerPhone: { contains: phoneDigits } });
     }
-    filter.$or = orClauses;
+    filter.OR = orClauses;
   }
 
   return filter;
@@ -210,12 +208,11 @@ function serializeListItem(doc: OrderDoc): AdminOrderListItemDTO {
 }
 
 export async function getAwaitingReviewCount(): Promise<number> {
-  await connectDB();
-  return OrderModel.countDocuments({ status: "payment_review" }).exec();
+  return getDb().order.count({ where: { status: "payment_review" } });
 }
 
 export async function getAdminDashboardStats(): Promise<AdminDashboardStatsDTO> {
-  await connectDB();
+  const db = getDb();
 
   const now = new Date();
   const startOfToday = new Date(
@@ -229,63 +226,62 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStatsDTO> 
     revenueAgg,
     toShipCount,
     lowStockCount,
-    lowStockDocs,
-    needsAttentionDocs,
+    lowStockRows,
+    needsAttentionRows,
   ] = await Promise.all([
-    OrderModel.countDocuments({ status: "payment_review" }).exec(),
-    OrderModel.countDocuments({ createdAt: { $gte: startOfToday } }).exec(),
-    OrderModel.aggregate<{ _id: null; total: number }>([
-      {
-        $match: {
-          createdAt: { $gte: startOfMonth },
-          status: { $in: ["confirmed", "preparing", "shipped", "delivered"] },
-        },
+    db.order.count({ where: { status: "payment_review" } }),
+    db.order.count({ where: { createdAt: { gte: startOfToday } } }),
+    db.order.aggregate({
+      _sum: { total: true },
+      where: {
+        createdAt: { gte: startOfMonth },
+        status: { in: ["confirmed", "preparing", "shipped", "delivered"] },
       },
-      { $group: { _id: null, total: { $sum: "$total" } } },
-    ]).exec(),
-    OrderModel.countDocuments({
-      status: { $in: ["confirmed", "preparing"] },
-    }).exec(),
-    ProductModel.countDocuments({ active: true, stock: { $lte: 3 } }).exec(),
-    ProductModel.find({ active: true, stock: { $lte: 3 } })
-      .sort({ stock: 1, sortOrder: 1 })
-      .limit(8)
-      .select({ slug: 1, name: 1, stock: 1 })
-      .lean<Pick<ProductDoc, "_id" | "slug" | "name" | "stock">[]>()
-      .exec(),
-    OrderModel.find({ status: "payment_review" })
-      .sort({ createdAt: 1 })
-      .limit(10)
-      .lean<OrderDoc[]>()
-      .exec(),
+    }),
+    db.order.count({ where: { status: { in: ["confirmed", "preparing"] } } }),
+    db.product.count({ where: { active: true, stock: { lte: 3 } } }),
+    db.product.findMany({
+      where: { active: true, stock: { lte: 3 } },
+      orderBy: [{ stock: "asc" }, { sortOrder: "asc" }],
+      take: 8,
+      select: { id: true, slug: true, nameAr: true, nameEn: true, stock: true },
+    }),
+    db.order.findMany({
+      where: { status: "payment_review" },
+      orderBy: { createdAt: "asc" },
+      take: 10,
+      include: ORDER_WITH_ITEMS,
+    }),
   ]);
 
   return {
     awaitingReviewCount,
     todayOrdersCount,
-    confirmedRevenueMonth: revenueAgg[0]?.total ?? 0,
+    confirmedRevenueMonth: revenueAgg._sum.total ?? 0,
     toShipCount,
     lowStockCount,
-    lowStockProducts: lowStockDocs.map((doc) => ({
-      id: doc._id.toString(),
-      slug: doc.slug,
-      name: { ar: doc.name.ar, en: doc.name.en },
-      stock: doc.stock,
+    lowStockProducts: lowStockRows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      name: { ar: row.nameAr, en: row.nameEn },
+      stock: row.stock,
     })),
-    needsAttention: needsAttentionDocs.map(serializeListItem),
+    needsAttention: needsAttentionRows.map((row) => serializeListItem(toOrderDoc(row))),
   };
 }
 
-function getSortSpec(sort: AdminOrdersQuery["sort"]): Record<string, 1 | -1> {
+function getSortSpec(
+  sort: AdminOrdersQuery["sort"],
+): Prisma.OrderOrderByWithRelationInput[] {
   switch (sort) {
     case "oldest":
-      return { createdAt: 1 };
+      return [{ createdAt: "asc" }];
     case "totalDesc":
-      return { total: -1, createdAt: -1 };
+      return [{ total: "desc" }, { createdAt: "desc" }];
     case "totalAsc":
-      return { total: 1, createdAt: -1 };
+      return [{ total: "asc" }, { createdAt: "desc" }];
     default:
-      return { createdAt: -1 };
+      return [{ createdAt: "desc" }];
   }
 }
 
@@ -298,23 +294,23 @@ export async function listAdminOrders(query: AdminOrdersQuery): Promise<{
     totalPages: number;
   };
 }> {
-  await connectDB();
-
+  const db = getDb();
   const filter = buildOrdersFilter(query);
   const skip = (query.page - 1) * query.limit;
 
-  const [total, docs] = await Promise.all([
-    OrderModel.countDocuments(filter).exec(),
-    OrderModel.find(filter)
-      .sort(getSortSpec(query.sort))
-      .skip(skip)
-      .limit(query.limit)
-      .lean<OrderDoc[]>()
-      .exec(),
+  const [total, rows] = await Promise.all([
+    db.order.count({ where: filter }),
+    db.order.findMany({
+      where: filter,
+      orderBy: getSortSpec(query.sort),
+      skip,
+      take: query.limit,
+      include: ORDER_WITH_ITEMS,
+    }),
   ]);
 
   return {
-    items: docs.map(serializeListItem),
+    items: rows.map((row) => serializeListItem(toOrderDoc(row))),
     pagination: {
       page: query.page,
       limit: query.limit,
@@ -332,14 +328,13 @@ function escapeCsvCell(value: string | number | undefined): string {
 }
 
 export async function exportAdminOrdersCsv(query: AdminOrdersQuery): Promise<string> {
-  await connectDB();
-
-  const filter = buildOrdersFilter(query);
-  const docs = await OrderModel.find(filter)
-    .sort(getSortSpec(query.sort))
-    .limit(5000)
-    .lean<OrderDoc[]>()
-    .exec();
+  const orderRows = await getDb().order.findMany({
+    where: buildOrdersFilter(query),
+    orderBy: getSortSpec(query.sort),
+    take: 5000,
+    include: ORDER_WITH_ITEMS,
+  });
+  const docs = orderRows.map(toOrderDoc);
 
   const headers = [
     "Order Number",
@@ -402,10 +397,12 @@ export async function getAdminOrderDetail(
   orderId: string,
   adminRole: AdminRole,
 ): Promise<AdminOrderDetailDTO | null> {
-  await connectDB();
-
-  const doc = await OrderModel.findById(orderId).lean<OrderDoc | null>().exec();
-  if (!doc) return null;
+  const row = await getDb().order.findUnique({
+    where: { id: orderId },
+    include: ORDER_WITH_ITEMS,
+  });
+  if (!row) return null;
+  const doc = toOrderDoc(row);
 
   const [receiptResult, receiptHistory] = await Promise.all([
     doc.receiptKey
@@ -553,15 +550,13 @@ export async function transitionAdminOrderStatus(params: {
   trackingNumber?: string;
   admin: AuthenticatedAdmin;
 }): Promise<AdminOrderDetailDTO> {
-  await connectDB();
+  const db = getDb();
+  const currentRow = await db.order.findUnique({ where: { id: params.orderId } });
 
-  const current = await OrderModel.findById(params.orderId)
-    .lean<OrderDoc | null>()
-    .exec();
-
-  if (!current) {
+  if (!currentRow) {
     throw new AppError("ORDER_NOT_FOUND", 404);
   }
+  const current = toOrderDoc(currentRow);
 
   const currentVersion = current.version ?? 1;
   if (currentVersion !== params.version) {
@@ -598,53 +593,41 @@ export async function transitionAdminOrderStatus(params: {
       changedByName: params.admin.name,
     });
   } else {
-    const setFields: Record<string, unknown> = { status: params.toStatus };
-    const unsetFields: Record<string, 1> = {};
-
-    if (current.status === "payment_review" && params.toStatus === "pending_payment") {
-      setFields.paymentRejectionReason = params.reason?.trim();
-    } else {
-      unsetFields.paymentRejectionReason = 1;
-    }
+    const data: Prisma.OrderUpdateManyMutationInput = {
+      status: params.toStatus,
+      version: { increment: 1 },
+      paymentRejectionReason:
+        current.status === "payment_review" && params.toStatus === "pending_payment"
+          ? params.reason?.trim() || null
+          : null,
+      // Every status change bumps `version`, so the history read above is still current
+      // whenever the version check below matches.
+      statusHistory: [
+        ...storedStatusHistory(currentRow),
+        statusHistoryEntry({
+          fromStatus: current.status,
+          status: params.toStatus,
+          note: params.reason?.trim() || undefined,
+          changedBy: params.admin.id,
+          changedByName: params.admin.name,
+        }),
+      ] as unknown as Prisma.InputJsonValue,
+    };
 
     if (params.toStatus === "shipped" && (params.courier || params.trackingNumber)) {
-      setFields.tracking = {
+      data.tracking = {
         ...(params.courier ? { courier: params.courier } : {}),
         ...(params.trackingNumber ? { trackingNumber: params.trackingNumber } : {}),
-        shippedAt: new Date(),
+        shippedAt: new Date().toISOString(),
       };
     }
 
-    const updated = await OrderModel.findOneAndUpdate(
-      {
-        _id: params.orderId,
-        status: current.status,
-        $or: [
-          { version: params.version },
-          ...(params.version === 1 ? [{ version: { $exists: false } }] : []),
-        ],
-      },
-      {
-        $set: setFields,
-        ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
-        $inc: { version: 1 },
-        $push: {
-          statusHistory: {
-            fromStatus: current.status,
-            status: params.toStatus,
-            ...(params.reason?.trim() ? { note: params.reason.trim() } : {}),
-            changedBy: params.admin.id,
-            changedByName: params.admin.name,
-            changedAt: new Date(),
-          },
-        },
-      },
-      { new: true },
-    )
-      .lean<OrderDoc | null>()
-      .exec();
+    const updated = await db.order.updateMany({
+      where: { id: params.orderId, status: current.status, version: params.version },
+      data,
+    });
 
-    if (!updated) {
+    if (updated.count === 0) {
       throw new AppError("VERSION_CONFLICT", 409);
     }
   }
@@ -661,25 +644,30 @@ export async function addAdminInternalNote(params: {
   text: string;
   admin: AuthenticatedAdmin;
 }): Promise<AdminOrderDetailDTO["internalNotes"]> {
-  await connectDB();
+  const updated = await getDb().$transaction(async (tx) => {
+    await lockOrder(tx, params.orderId);
+    const row = await tx.order.findUnique({
+      where: { id: params.orderId },
+      select: { internalNotes: true },
+    });
+    if (!row) return null;
 
-  const updated = await OrderModel.findByIdAndUpdate(
-    params.orderId,
-    {
-      $push: {
-        internalNotes: {
-          text: params.text.trim(),
-          authorId: params.admin.id,
-          authorName: params.admin.name,
-          createdAt: new Date(),
-        },
+    const notes = [
+      ...jsonArray<Record<string, unknown>>(row.internalNotes),
+      {
+        id: randomUUID(),
+        text: params.text.trim(),
+        authorId: params.admin.id,
+        authorName: params.admin.name,
+        createdAt: new Date().toISOString(),
       },
-    },
-    { new: true },
-  )
-    .select({ internalNotes: 1 })
-    .lean<Pick<OrderDoc, "internalNotes"> | null>()
-    .exec();
+    ];
+    const saved = await tx.order.update({
+      where: { id: params.orderId },
+      data: { internalNotes: notes as unknown as Prisma.InputJsonValue },
+    });
+    return toOrderDoc(saved);
+  }, TX_OPTIONS);
 
   if (!updated) {
     throw new AppError("ORDER_NOT_FOUND", 404);

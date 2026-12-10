@@ -1,9 +1,11 @@
 import { AppError } from "@/server/errors";
 import { randomBytes } from "node:crypto";
-import type { ClientSession } from "mongoose";
 import { revalidateTag } from "next/cache";
+import type { Prisma } from "@/generated/prisma/client";
 import { CACHE_TAGS } from "@/server/cache-tags";
-import { connectDB } from "@/server/db/connection";
+import { getDb, TX_OPTIONS, type Tx } from "@/server/db/connection";
+import { isUniqueViolation } from "@/server/db/errors";
+import { newId } from "@/server/db/ids";
 import { evaluateCoupon } from "@/server/modules/coupons/evaluate";
 import { signOrderToken, verifyOrderToken } from "./token";
 import { verifyS3Object } from "@/server/storage/s3";
@@ -12,18 +14,26 @@ import {
   normalizeEgyptianPhone,
   type CreateOrderInput,
 } from "@/shared/schemas/checkout";
-import { CouponModel } from "@/server/db/models/Coupon";
 import {
-  OrderModel,
+  ORDER_WITH_ITEMS,
+  statusHistoryEntry,
+  storedStatusHistory,
+  toOrderDoc,
   type OrderDoc,
   type OrderItemDoc,
   type OrderStatus,
   type PaymentMethod,
 } from "@/server/db/models/Order";
-import { ProductModel, type ProductDoc } from "@/server/db/models/Product";
-import { SettingsModel, type SettingsDoc } from "@/server/db/models/Settings";
-import { ShippingZoneModel, type ShippingZoneDoc } from "@/server/db/models/ShippingZone";
+import { toProductDoc } from "@/server/db/models/Product";
+import { SETTINGS_ID } from "@/server/db/models/Settings";
 import type { LocalizedText } from "@/shared/types/product";
+import {
+  applyVariantStock,
+  lockOrder,
+  lockProducts,
+  restoreStockForItems,
+  type VariantQty,
+} from "./stock";
 
 export interface PublicOrderItemDTO {
   slug: string;
@@ -156,22 +166,36 @@ function buildOrderNumberCandidate(now = new Date()): string {
   return `SER-${yy}${mm}${dd}-${suffix}`;
 }
 
-async function generateUniqueOrderNumber(session: ClientSession): Promise<string> {
+async function generateUniqueOrderNumber(tx: Tx): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const candidate = buildOrderNumberCandidate();
-    const exists = await OrderModel.exists({ orderNumber: candidate }).session(session);
+    const exists = await tx.order.findUnique({
+      where: { orderNumber: candidate },
+      select: { id: true },
+    });
     if (!exists) return candidate;
   }
   throw new AppError("ORDER_NUMBER_CONFLICT", 500);
 }
 
-function isDuplicateIdempotencyError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: number }).code === 11000
-  );
+async function findOrderByIdempotencyKey(
+  db: Tx,
+  idempotencyKey: string,
+): Promise<OrderDoc | null> {
+  const row = await db.order.findUnique({
+    where: { idempotencyKey },
+    include: ORDER_WITH_ITEMS,
+  });
+  return row ? toOrderDoc(row) : null;
+}
+
+function replayResult(doc: OrderDoc) {
+  return {
+    orderNumber: doc.orderNumber,
+    token: signOrderToken(doc.orderNumber),
+    order: serializePublicOrder(doc),
+    idempotent: true,
+  };
 }
 
 export async function createOrder(
@@ -183,22 +207,12 @@ export async function createOrder(
   order: PublicOrderDTO;
   idempotent: boolean;
 }> {
-  const db = await connectDB();
+  const db = getDb();
 
   // Fast-path idempotency check before touching S3 or opening a transaction.
-  const existingFast = await OrderModel.findOne({
-    idempotencyKey: input.idempotencyKey,
-  })
-    .lean<OrderDoc | null>()
-    .exec();
-
+  const existingFast = await findOrderByIdempotencyKey(db, input.idempotencyKey);
   if (existingFast) {
-    return {
-      orderNumber: existingFast.orderNumber,
-      token: signOrderToken(existingFast.orderNumber),
-      order: serializePublicOrder(existingFast),
-      idempotent: true,
-    };
+    return replayResult(existingFast);
   }
 
   // Verify S3 objects exist and obey size/type/prefix rules before starting DB transaction.
@@ -225,63 +239,45 @@ export async function createOrder(
     }
   }
 
-  let createdDoc: OrderDoc | null = null;
-  let replayedDoc: OrderDoc | null = null;
-
-  const session = await db.startSession();
+  let result: { doc: OrderDoc; replayed: boolean };
   try {
-    await session.withTransaction(async () => {
-      const existingInTx = await OrderModel.findOne({
-        idempotencyKey: input.idempotencyKey,
-      })
-        .session(session)
-        .lean<OrderDoc | null>()
-        .exec();
-
+    result = await db.$transaction(async (tx) => {
+      const existingInTx = await findOrderByIdempotencyKey(tx, input.idempotencyKey);
       if (existingInTx) {
-        replayedDoc = existingInTx;
-        return;
+        return { doc: existingInTx, replayed: true };
       }
 
-      const zone = await ShippingZoneModel.findOne({
-        active: true,
-        $or: [
-          { "governorate.en": input.customer.governorate },
-          { "governorate.ar": input.customer.governorate },
-        ],
-      })
-        .session(session)
-        .lean<ShippingZoneDoc | null>()
-        .exec();
+      const zone = await tx.shippingZone.findFirst({
+        where: {
+          active: true,
+          OR: [
+            { governorateEn: input.customer.governorate },
+            { governorateAr: input.customer.governorate },
+          ],
+        },
+      });
 
       if (!zone) {
         throw new AppError("INVALID_SHIPPING_ZONE", 400);
       }
 
-      const settings = await SettingsModel.findOne({ singletonKey: "default" })
-        .session(session)
-        .lean<SettingsDoc | null>()
-        .exec();
+      const settings = await tx.settings.findUnique({
+        where: { id: SETTINGS_ID },
+        select: { freeShippingThreshold: true },
+      });
 
       const uniqueProductIds = Array.from(
         new Set(input.items.map((item) => item.productId)),
       );
-      const products = await ProductModel.find({ _id: { $in: uniqueProductIds } })
-        .session(session)
-        .lean<ProductDoc[]>()
-        .exec();
+      // Lock the products first: stock checks below then see committed, stable values.
+      await lockProducts(tx, uniqueProductIds);
+      const productRows = await tx.product.findMany({
+        where: { id: { in: uniqueProductIds } },
+      });
 
-      const productMap = new Map(products.map((p) => [p._id.toString(), p]));
+      const productMap = new Map(productRows.map((row) => [row.id, toProductDoc(row)]));
       const productQtyNeeded = new Map<string, number>();
-      const variantQtyNeeded = new Map<
-        string,
-        {
-          productId: string;
-          type: "size" | "material" | "color";
-          key: string;
-          qty: number;
-        }
-      >();
+      const variantQtyNeeded = new Map<string, VariantQty>();
 
       const orderItems: OrderItemDoc[] = [];
 
@@ -406,48 +402,25 @@ export async function createOrder(
         });
       }
 
-      // Atomic stock decrements (overall product stock + any per-variant stock).
+      // Stock decrements (overall product stock + any per-variant stock).
       for (const [productId, qty] of productQtyNeeded.entries()) {
-        const updatedProduct = await ProductModel.findOneAndUpdate(
-          { _id: productId, active: true, stock: { $gte: qty } },
-          { $inc: { stock: -qty } },
-          { session, new: true },
-        ).exec();
+        const updated = await tx.product.updateMany({
+          where: { id: productId, active: true, stock: { gte: qty } },
+          data: { stock: { decrement: qty } },
+        });
 
-        if (!updatedProduct) {
+        if (updated.count === 0) {
           throw new AppError("INSUFFICIENT_STOCK", 409, { productId });
         }
       }
 
-      for (const req of variantQtyNeeded.values()) {
-        const updatedVariant = await ProductModel.findOneAndUpdate(
-          {
-            _id: req.productId,
-            variants: {
-              $elemMatch: {
-                type: req.type,
-                values: { $elemMatch: { key: req.key, stock: { $gte: req.qty } } },
-              },
-            },
-          },
-          { $inc: { "variants.$[grp].values.$[val].stock": -req.qty } },
-          {
-            session,
-            arrayFilters: [
-              { "grp.type": req.type },
-              { "val.key": req.key, "val.stock": { $gte: req.qty } },
-            ],
-            new: true,
-          },
-        ).exec();
-
-        if (!updatedVariant) {
-          throw new AppError("INSUFFICIENT_VARIANT_STOCK", 409, {
-            productId: req.productId,
-            variantType: req.type,
-            variantKey: req.key,
-          });
-        }
+      const failedVariant = await applyVariantStock(tx, variantQtyNeeded.values(), -1);
+      if (failedVariant) {
+        throw new AppError("INSUFFICIENT_VARIANT_STOCK", 409, {
+          productId: failedVariant.productId,
+          variantType: failedVariant.type,
+          variantKey: failedVariant.key,
+        });
       }
 
       const subtotal = orderItems.reduce(
@@ -459,123 +432,113 @@ export async function createOrder(
       let appliedCouponCode: string | undefined;
 
       if (input.couponCode) {
-        const couponResult = await evaluateCoupon(input.couponCode, subtotal, session);
+        const couponResult = await evaluateCoupon(input.couponCode, subtotal, tx);
         if (!couponResult.ok) {
           throw new AppError(couponResult.code, 400, couponResult.details);
         }
 
-        const couponFilter: Record<string, unknown> = {
-          _id: couponResult.coupon._id,
-          active: true,
-        };
-        if (couponResult.coupon.usageLimit !== undefined) {
-          couponFilter.usedCount = { $lt: couponResult.coupon.usageLimit };
-        }
+        const updatedCoupon = await tx.coupon.updateMany({
+          where: {
+            id: couponResult.coupon._id,
+            active: true,
+            ...(couponResult.coupon.usageLimit !== undefined
+              ? { usedCount: { lt: couponResult.coupon.usageLimit } }
+              : {}),
+          },
+          data: { usedCount: { increment: 1 } },
+        });
 
-        const updatedCoupon = await CouponModel.findOneAndUpdate(
-          couponFilter,
-          { $inc: { usedCount: 1 } },
-          { session, new: true },
-        ).exec();
-
-        if (!updatedCoupon) {
+        if (updatedCoupon.count === 0) {
           throw new AppError("COUPON_USAGE_LIMIT", 400);
         }
 
         discount = couponResult.discount;
-        appliedCouponCode = updatedCoupon.code;
+        appliedCouponCode = couponResult.coupon.code;
       }
 
       const totals = calculateOrderTotals({
         subtotal,
         shippingZoneFee: zone.fee,
-        freeShippingThreshold: settings?.freeShippingThreshold,
+        freeShippingThreshold: settings?.freeShippingThreshold ?? undefined,
         discount,
       });
 
-      const orderNumber = await generateUniqueOrderNumber(session);
+      const orderNumber = await generateUniqueOrderNumber(tx);
 
-      const [created] = await OrderModel.create(
-        [
-          {
-            ...(options.customerId ? { customerId: options.customerId } : {}),
-            orderNumber,
-            idempotencyKey: input.idempotencyKey,
-            customer: {
-              name: input.customer.name,
-              phone: input.customer.phone,
-              ...(input.customer.email ? { email: input.customer.email } : {}),
-              address: input.customer.address,
-              governorate: zone.governorate.en,
-              governorateLabel: zone.governorate,
-            },
-            items: orderItems,
-            subtotal: totals.subtotal,
-            shippingFee: totals.shippingFee,
-            discount: totals.discount,
-            total: totals.total,
-            paymentMethod: input.paymentMethod,
-            receiptKey: input.receiptKey,
-            ...(appliedCouponCode ? { couponCode: appliedCouponCode } : {}),
-            status: "payment_review",
-            statusHistory: [{ status: "payment_review", changedAt: new Date() }],
-            ...(input.notes ? { notes: input.notes } : {}),
-            stockRestored: false,
+      const created = await tx.order.create({
+        data: {
+          id: newId(),
+          ...(options.customerId ? { customerId: options.customerId } : {}),
+          orderNumber,
+          idempotencyKey: input.idempotencyKey,
+          customerName: input.customer.name,
+          customerPhone: input.customer.phone,
+          customerEmail: input.customer.email?.toLowerCase() || null,
+          customerAddress: input.customer.address,
+          governorate: zone.governorateEn,
+          governorateAr: zone.governorateAr,
+          governorateEn: zone.governorateEn,
+          subtotal: totals.subtotal,
+          shippingFee: totals.shippingFee,
+          discount: totals.discount,
+          total: totals.total,
+          paymentMethod: input.paymentMethod,
+          receiptKey: input.receiptKey,
+          receiptHistory: [],
+          couponCode: appliedCouponCode ?? null,
+          status: "payment_review",
+          statusHistory: [statusHistoryEntry({ status: "payment_review" })],
+          internalNotes: [],
+          notes: input.notes || null,
+          stockRestored: false,
+          items: {
+            create: orderItems.map((line, position) => ({
+              id: newId(),
+              position,
+              productId: line.productId,
+              slug: line.slug,
+              nameAr: line.name.ar,
+              nameEn: line.name.en,
+              image: line.image,
+              unitPrice: line.unitPrice,
+              quantity: line.quantity,
+              ...(line.variant ? { variant: line.variant } : {}),
+              ...(line.customization ? { customization: { ...line.customization } } : {}),
+            })),
           },
-        ],
-        { session },
-      );
+        },
+        include: ORDER_WITH_ITEMS,
+      });
 
-      createdDoc = created.toObject() as OrderDoc;
-    });
+      return { doc: toOrderDoc(created), replayed: false };
+    }, TX_OPTIONS);
   } catch (error) {
-    if (isDuplicateIdempotencyError(error)) {
-      const winner = await OrderModel.findOne({
-        idempotencyKey: input.idempotencyKey,
-      })
-        .lean<OrderDoc | null>()
-        .exec();
+    // A concurrent request with the same idempotency key won the race.
+    if (isUniqueViolation(error)) {
+      const winner = await findOrderByIdempotencyKey(db, input.idempotencyKey);
       if (winner) {
-        return {
-          orderNumber: winner.orderNumber,
-          token: signOrderToken(winner.orderNumber),
-          order: serializePublicOrder(winner),
-          idempotent: true,
-        };
+        return replayResult(winner);
       }
     }
     throw error;
-  } finally {
-    await session.endSession();
   }
 
-  if (replayedDoc) {
-    const doc = replayedDoc as OrderDoc;
-    return {
-      orderNumber: doc.orderNumber,
-      token: signOrderToken(doc.orderNumber),
-      order: serializePublicOrder(doc),
-      idempotent: true,
-    };
-  }
-
-  if (!createdDoc) {
-    throw new AppError("INTERNAL_ERROR", 500);
+  if (result.replayed) {
+    return replayResult(result.doc);
   }
 
   revalidateTag(CACHE_TAGS.products, "max");
-  const finalDoc = createdDoc as OrderDoc;
   return {
-    orderNumber: finalDoc.orderNumber,
-    token: signOrderToken(finalDoc.orderNumber),
-    order: serializePublicOrder(finalDoc),
+    orderNumber: result.doc.orderNumber,
+    token: signOrderToken(result.doc.orderNumber),
+    order: serializePublicOrder(result.doc),
     idempotent: false,
   };
 }
 
 /**
  * Cancels an order inside a transaction and restores product + variant stock
- * and coupon usage count. Designed for Phase 5 admin status transitions.
+ * and coupon usage count. Used by admin status transitions and order expiry.
  */
 export async function cancelOrderAndRestoreStock(params: {
   orderId: string;
@@ -585,133 +548,67 @@ export async function cancelOrderAndRestoreStock(params: {
   changedBy?: string;
   changedByName?: string;
 }): Promise<PublicOrderDTO> {
-  const db = await connectDB();
-  let finalDoc: OrderDoc | null = null;
+  const db = getDb();
 
-  const session = await db.startSession();
-  try {
-    await session.withTransaction(async () => {
-      const filter: Record<string, unknown> = {
-        _id: params.orderId,
-        status: params.fromStatus ? params.fromStatus : { $ne: "cancelled" },
-        stockRestored: { $ne: true },
-      };
-
-      if (params.expectedVersion !== undefined) {
-        filter.$or = [
-          { version: params.expectedVersion },
-          ...(params.expectedVersion === 1 ? [{ version: { $exists: false } }] : []),
-        ];
-      }
-
-      const updated = await OrderModel.findOneAndUpdate(
-        filter,
-        {
-          $set: { status: "cancelled", stockRestored: true },
-          $inc: { version: 1 },
-          $push: {
-            statusHistory: {
-              ...(params.fromStatus ? { fromStatus: params.fromStatus } : {}),
-              status: "cancelled",
-              ...(params.note ? { note: params.note } : {}),
-              ...(params.changedBy ? { changedBy: params.changedBy } : {}),
-              ...(params.changedByName ? { changedByName: params.changedByName } : {}),
-              changedAt: new Date(),
-            },
-          },
-        },
-        { session, new: true },
-      )
-        .lean<OrderDoc | null>()
-        .exec();
-
-      if (!updated) {
-        const existing = await OrderModel.findById(params.orderId)
-          .session(session)
-          .lean<OrderDoc | null>()
-          .exec();
-        if (!existing) {
-          throw new AppError("ORDER_NOT_FOUND", 404);
-        }
-        if (existing.status === "cancelled" && params.expectedVersion === undefined) {
-          finalDoc = existing;
-          return;
-        }
-        if (existing.status === "cancelled" && existing.stockRestored) {
-          finalDoc = existing;
-          return;
-        }
-        throw new AppError("VERSION_CONFLICT", 409);
-      }
-
-      const productRestore = new Map<string, number>();
-      const variantRestore = new Map<
-        string,
-        {
-          productId: string;
-          type: "size" | "material" | "color";
-          key: string;
-          qty: number;
-        }
-      >();
-
-      for (const item of updated.items) {
-        const pid = item.productId.toString();
-        productRestore.set(pid, (productRestore.get(pid) ?? 0) + item.quantity);
-
-        for (const variantType of ["size", "material", "color"] as const) {
-          const valKey = item.variant?.[variantType];
-          if (!valKey) continue;
-          const compound = `${pid}::${variantType}::${valKey}`;
-          const prev = variantRestore.get(compound);
-          variantRestore.set(compound, {
-            productId: pid,
-            type: variantType,
-            key: valKey,
-            qty: (prev?.qty ?? 0) + item.quantity,
-          });
-        }
-      }
-
-      for (const [productId, qty] of productRestore.entries()) {
-        await ProductModel.updateOne(
-          { _id: productId },
-          { $inc: { stock: qty } },
-          { session },
-        ).exec();
-      }
-
-      for (const req of variantRestore.values()) {
-        await ProductModel.updateOne(
-          { _id: req.productId },
-          { $inc: { "variants.$[grp].values.$[val].stock": req.qty } },
-          {
-            session,
-            arrayFilters: [
-              { "grp.type": req.type },
-              { "val.key": req.key, "val.stock": { $type: "number" } },
-            ],
-          },
-        ).exec();
-      }
-
-      if (updated.couponCode) {
-        await CouponModel.updateOne(
-          { code: updated.couponCode, usedCount: { $gt: 0 } },
-          { $inc: { usedCount: -1 } },
-          { session },
-        ).exec();
-      }
-
-      finalDoc = updated;
+  const finalDoc = await db.$transaction(async (tx) => {
+    await lockOrder(tx, params.orderId);
+    const existingRow = await tx.order.findUnique({
+      where: { id: params.orderId },
+      include: ORDER_WITH_ITEMS,
     });
-  } finally {
-    await session.endSession();
-  }
+    if (!existingRow) {
+      throw new AppError("ORDER_NOT_FOUND", 404);
+    }
+    const existing = toOrderDoc(existingRow);
 
-  if (!finalDoc) {
-    throw new AppError("ORDER_NOT_FOUND", 404);
-  }
+    const statusMatches = params.fromStatus
+      ? existing.status === params.fromStatus
+      : existing.status !== "cancelled";
+    const versionMatches =
+      params.expectedVersion === undefined || existing.version === params.expectedVersion;
+
+    if (!statusMatches || existing.stockRestored || !versionMatches) {
+      if (existing.status === "cancelled" && params.expectedVersion === undefined) {
+        return existing;
+      }
+      if (existing.status === "cancelled" && existing.stockRestored) {
+        return existing;
+      }
+      throw new AppError("VERSION_CONFLICT", 409);
+    }
+
+    const updatedRow = await tx.order.update({
+      where: { id: params.orderId },
+      data: {
+        status: "cancelled",
+        stockRestored: true,
+        version: { increment: 1 },
+        statusHistory: [
+          ...storedStatusHistory(existingRow),
+          statusHistoryEntry({
+            fromStatus: params.fromStatus,
+            status: "cancelled",
+            note: params.note,
+            changedBy: params.changedBy,
+            changedByName: params.changedByName,
+          }),
+        ] as unknown as Prisma.InputJsonValue,
+      },
+      include: ORDER_WITH_ITEMS,
+    });
+    const updated = toOrderDoc(updatedRow);
+
+    await restoreStockForItems(tx, updated.items);
+
+    if (updated.couponCode) {
+      await tx.coupon.updateMany({
+        where: { code: updated.couponCode, usedCount: { gt: 0 } },
+        data: { usedCount: { decrement: 1 } },
+      });
+    }
+
+    return updated;
+  }, TX_OPTIONS);
 
   revalidateTag(CACHE_TAGS.products, "max");
   return serializePublicOrder(finalDoc);
@@ -726,12 +623,12 @@ export async function getPublicOrderByNumberAndToken(
     return null;
   }
 
-  await connectDB();
-  const doc = await OrderModel.findOne({ orderNumber: normalized })
-    .lean<OrderDoc | null>()
-    .exec();
+  const row = await getDb().order.findUnique({
+    where: { orderNumber: normalized },
+    include: ORDER_WITH_ITEMS,
+  });
 
-  return doc ? serializePublicOrder(doc) : null;
+  return row ? serializePublicOrder(toOrderDoc(row)) : null;
 }
 
 export async function trackPublicOrder(
@@ -742,15 +639,12 @@ export async function trackPublicOrder(
   const normalizedPhone = normalizeEgyptianPhone(rawPhone);
   if (!normalizedNumber || !normalizedPhone) return null;
 
-  await connectDB();
-  const doc = await OrderModel.findOne({
-    orderNumber: normalizedNumber,
-    "customer.phone": normalizedPhone,
-  })
-    .lean<OrderDoc | null>()
-    .exec();
+  const row = await getDb().order.findFirst({
+    where: { orderNumber: normalizedNumber, customerPhone: normalizedPhone },
+    include: ORDER_WITH_ITEMS,
+  });
 
-  return doc ? serializePublicOrder(doc) : null;
+  return row ? serializePublicOrder(toOrderDoc(row)) : null;
 }
 
 export async function reuploadOrderReceipt(params: {
@@ -771,15 +665,16 @@ export async function reuploadOrderReceipt(params: {
     throw new AppError("UNAUTHORIZED", 401);
   }
 
-  await connectDB();
+  const db = getDb();
+  const row = await db.order.findUnique({
+    where: { orderNumber: normalizedNumber },
+    include: ORDER_WITH_ITEMS,
+  });
 
-  const doc = await OrderModel.findOne({ orderNumber: normalizedNumber })
-    .lean<OrderDoc | null>()
-    .exec();
-
-  if (!doc) {
+  if (!row) {
     throw new AppError("ORDER_NOT_FOUND", 404);
   }
+  const doc = toOrderDoc(row);
 
   if (!tokenOk && doc.customer.phone !== normalizedPhone) {
     // Do not leak order existence on phone mismatch.
@@ -800,7 +695,6 @@ export async function reuploadOrderReceipt(params: {
   }
 
   const now = new Date();
-  const currentVersion = doc.version ?? 1;
   const previousHistory = doc.receiptHistory ?? [];
   const lastReplacedAt =
     previousHistory.length > 0
@@ -808,52 +702,52 @@ export async function reuploadOrderReceipt(params: {
       : doc.createdAt;
   const rejectionReason = resolvePublicRejectionReason(doc);
 
-  const updateOps: Record<string, unknown> = {
-    $set: {
+  const receiptHistory = previousHistory.map((entry) => ({
+    ...entry,
+    uploadedAt: entry.uploadedAt.toISOString(),
+    replacedAt: entry.replacedAt.toISOString(),
+  }));
+  if (doc.receiptKey) {
+    receiptHistory.push({
+      key: doc.receiptKey,
+      uploadedAt: lastReplacedAt.toISOString(),
+      replacedAt: now.toISOString(),
+      ...(rejectionReason ? { rejectionReason } : {}),
+    });
+  }
+
+  // Optimistic concurrency: only applies while the order is unchanged since it was read.
+  const updated = await db.order.updateMany({
+    where: { id: doc._id, status: "pending_payment", version: doc.version },
+    data: {
       receiptKey: params.receiptKey,
       status: "payment_review",
+      paymentRejectionReason: null,
+      version: { increment: 1 },
+      statusHistory: [
+        ...storedStatusHistory(row),
+        statusHistoryEntry({
+          fromStatus: "pending_payment",
+          status: "payment_review",
+          changedBy: "customer",
+          changedByName: "Customer",
+          changedAt: now,
+        }),
+      ] as unknown as Prisma.InputJsonValue,
+      receiptHistory: receiptHistory as unknown as Prisma.InputJsonValue,
     },
-    $unset: { paymentRejectionReason: 1 },
-    $inc: { version: 1 },
-    $push: {
-      statusHistory: {
-        fromStatus: "pending_payment",
-        status: "payment_review",
-        changedBy: "customer",
-        changedByName: "Customer",
-        changedAt: now,
-      },
-      ...(doc.receiptKey
-        ? {
-            receiptHistory: {
-              key: doc.receiptKey,
-              uploadedAt: lastReplacedAt,
-              replacedAt: now,
-              ...(rejectionReason ? { rejectionReason } : {}),
-            },
-          }
-        : {}),
-    },
-  };
+  });
 
-  const updated = await OrderModel.findOneAndUpdate(
-    {
-      _id: doc._id,
-      status: "pending_payment",
-      $or: [
-        { version: currentVersion },
-        ...(currentVersion === 1 ? [{ version: { $exists: false } }] : []),
-      ],
-    },
-    updateOps,
-    { new: true },
-  )
-    .lean<OrderDoc | null>()
-    .exec();
-
-  if (!updated) {
+  if (updated.count === 0) {
     throw new AppError("VERSION_CONFLICT", 409);
   }
 
-  return serializePublicOrder(updated);
+  const fresh = await db.order.findUnique({
+    where: { id: doc._id },
+    include: ORDER_WITH_ITEMS,
+  });
+  if (!fresh) {
+    throw new AppError("ORDER_NOT_FOUND", 404);
+  }
+  return serializePublicOrder(toOrderDoc(fresh));
 }

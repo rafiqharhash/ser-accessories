@@ -17,7 +17,7 @@ const optionalTrimmedString = z
 
 const rawEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  MONGODB_URI: optionalTrimmedString,
+  DATABASE_URL: optionalTrimmedString,
   AUTH_SECRET: optionalTrimmedString,
   ORDER_TOKEN_SECRET: optionalTrimmedString,
   S3_REGION: optionalTrimmedString,
@@ -46,11 +46,11 @@ const envSchema = rawEnvSchema
   .superRefine((data, ctx) => {
     const isProd = data.NODE_ENV === "production";
 
-    if (!data.MONGODB_URI) {
+    if (!data.DATABASE_URL) {
       ctx.addIssue({
         code: "custom",
-        path: ["MONGODB_URI"],
-        message: "MONGODB_URI is required.",
+        path: ["DATABASE_URL"],
+        message: "DATABASE_URL (mysql://user:password@host:3306/database) is required.",
       });
     }
 
@@ -204,7 +204,7 @@ const envSchema = rawEnvSchema
 
     return {
       NODE_ENV: data.NODE_ENV,
-      MONGODB_URI: data.MONGODB_URI!,
+      DATABASE_URL: data.DATABASE_URL!,
       AUTH_SECRET: data.AUTH_SECRET!,
       ORDER_TOKEN_SECRET: data.ORDER_TOKEN_SECRET!,
       S3_REGION: resolvedS3Region,
@@ -243,7 +243,7 @@ export function validateEnv(): ValidatedEnv {
 
   const parsed = envSchema.safeParse({
     NODE_ENV: process.env.NODE_ENV,
-    MONGODB_URI: process.env.MONGODB_URI,
+    DATABASE_URL: process.env.DATABASE_URL,
     AUTH_SECRET: process.env.AUTH_SECRET,
     ORDER_TOKEN_SECRET: process.env.ORDER_TOKEN_SECRET,
     S3_REGION: process.env.S3_REGION,
@@ -281,12 +281,12 @@ export function getEnv(): ValidatedEnv {
   return validateEnv();
 }
 
-export function getMongoUri(): string {
-  const uri = process.env.MONGODB_URI?.trim();
-  if (!uri) {
-    throw new Error("MONGODB_URI is not configured.");
+export function getDatabaseUrl(): string {
+  const url = process.env.DATABASE_URL?.trim();
+  if (!url) {
+    throw new Error("DATABASE_URL is not configured.");
   }
-  return uri;
+  return url;
 }
 
 export function getAuthSecret(): string {

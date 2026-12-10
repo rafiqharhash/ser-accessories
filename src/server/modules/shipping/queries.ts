@@ -1,7 +1,6 @@
 import { unstable_cache } from "next/cache";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
 import { CACHE_TAGS } from "@/server/cache-tags";
-import { ShippingZoneModel, type ShippingZoneDoc } from "@/server/db/models/ShippingZone";
 import type { LocalizedText } from "@/shared/types/product";
 
 export interface ShippingZoneDTO {
@@ -12,16 +11,15 @@ export interface ShippingZoneDTO {
 
 const getActiveShippingZonesCached = unstable_cache(
   async (): Promise<ShippingZoneDTO[]> => {
-    await connectDB();
-    const docs = await ShippingZoneModel.find({ active: true })
-      .sort({ "governorate.en": 1 })
-      .lean<ShippingZoneDoc[]>()
-      .exec();
+    const rows = await getDb().shippingZone.findMany({
+      where: { active: true },
+      orderBy: { governorateEn: "asc" },
+    });
 
-    return docs.map((doc) => ({
-      id: doc._id.toString(),
-      governorate: { ar: doc.governorate.ar, en: doc.governorate.en },
-      fee: doc.fee,
+    return rows.map((row) => ({
+      id: row.id,
+      governorate: { ar: row.governorateAr, en: row.governorateEn },
+      fee: row.fee,
     }));
   },
   ["shipping-zones:active"],

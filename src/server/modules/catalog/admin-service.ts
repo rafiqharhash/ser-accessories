@@ -2,7 +2,9 @@ import { AppError } from "@/server/errors";
 import { revalidateTag } from "next/cache";
 import type { AuthenticatedAdmin } from "@/server/auth/admin/guard";
 import { CACHE_TAGS } from "@/server/cache-tags";
-import { connectDB } from "@/server/db/connection";
+import type { Prisma } from "@/generated/prisma/client";
+import { getDb } from "@/server/db/connection";
+import { newId } from "@/server/db/ids";
 import { verifyS3Object } from "@/server/storage/s3";
 import type {
   AdminProductInput,
@@ -10,9 +12,9 @@ import type {
   UpdateProductInput,
 } from "@/shared/schemas/admin-catalog";
 import { toPublicMediaUrl } from "@/shared/schemas/upload";
-import { OrderModel } from "@/server/db/models/Order";
 import {
-  ProductModel,
+  productColumns,
+  toProductDoc,
   type ProductDoc,
   type ProductImageMetaDoc,
   type ProductVariantGroupDoc,
@@ -60,8 +62,13 @@ export interface AdminProductDTO {
   updatedAt: string;
 }
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Whether any order line refers to this product. */
+async function productHasOrders(productId: string): Promise<boolean> {
+  const line = await getDb().orderItem.findFirst({
+    where: { productId },
+    select: { id: true },
+  });
+  return line !== null;
 }
 
 function serializeAdminProduct(
@@ -186,44 +193,71 @@ async function resolveAndVerifyImages(
   };
 }
 
+function customizationFor(input: AdminProductInput): ProductDoc["customization"] {
+  return input.isCustomizable
+    ? {
+        allowText: input.customization.allowText,
+        allowPhoto: input.customization.allowPhoto,
+        maxChars: input.customization.allowText ? input.customization.maxChars : 0,
+      }
+    : { allowText: false, allowPhoto: false, maxChars: 0 };
+}
+
+function toProductData(
+  doc: Parameters<typeof productColumns>[0],
+): Omit<Prisma.ProductCreateInput, "id"> {
+  const columns = productColumns(doc);
+  return {
+    ...columns,
+    images: columns.images as Prisma.InputJsonValue,
+    imageMeta: columns.imageMeta as unknown as Prisma.InputJsonValue,
+    variants: columns.variants as unknown as Prisma.InputJsonValue,
+  };
+}
+
 export async function listAdminProducts(query: AdminProductsQuery): Promise<{
   items: AdminProductDTO[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }> {
-  await connectDB();
-
-  const filter: Record<string, unknown> = {};
-  if (query.category) filter.category = query.category;
-  if (query.active === "active") filter.active = true;
-  if (query.active === "inactive") filter.active = false;
-  if (query.lowStock) filter.stock = { $lte: 3 };
+  const db = getDb();
+  const where: Prisma.ProductWhereInput = {};
+  if (query.category) where.category = query.category;
+  if (query.active === "active") where.active = true;
+  if (query.active === "inactive") where.active = false;
+  if (query.lowStock) where.stock = { lte: 3 };
 
   const search = query.search?.trim();
   if (search) {
-    const pattern = new RegExp(escapeRegex(search), "i");
-    filter.$or = [{ slug: pattern }, { "name.ar": pattern }, { "name.en": pattern }];
+    where.OR = [
+      { slug: { contains: search } },
+      { nameAr: { contains: search } },
+      { nameEn: { contains: search } },
+    ];
   }
 
   const skip = (query.page - 1) * query.limit;
 
-  const [total, docs] = await Promise.all([
-    ProductModel.countDocuments(filter).exec(),
-    ProductModel.find(filter)
-      .sort({ sortOrder: 1, createdAt: -1 })
-      .skip(skip)
-      .limit(query.limit)
-      .lean<ProductDoc[]>()
-      .exec(),
+  const [total, rows] = await Promise.all([
+    db.product.count({ where }),
+    db.product.findMany({
+      where,
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      skip,
+      take: query.limit,
+    }),
   ]);
+  const docs = rows.map(toProductDoc);
 
   const productIds = docs.map((d) => d._id);
-  const orderedProductIds =
+  const orderedLines =
     productIds.length > 0
-      ? await OrderModel.distinct("items.productId", {
-          "items.productId": { $in: productIds },
-        }).exec()
+      ? await db.orderItem.findMany({
+          where: { productId: { in: productIds } },
+          distinct: ["productId"],
+          select: { productId: true },
+        })
       : [];
-  const orderedSet = new Set(orderedProductIds.map((id) => String(id)));
+  const orderedSet = new Set(orderedLines.map((line) => line.productId));
 
   return {
     items: docs.map((doc) => serializeAdminProduct(doc, orderedSet)),
@@ -237,12 +271,11 @@ export async function listAdminProducts(query: AdminProductsQuery): Promise<{
 }
 
 export async function getAdminProductById(id: string): Promise<AdminProductDTO | null> {
-  await connectDB();
-  const doc = await ProductModel.findById(id).lean<ProductDoc | null>().exec();
-  if (!doc) return null;
+  const row = await getDb().product.findUnique({ where: { id } });
+  if (!row) return null;
 
-  const hasOrder = await OrderModel.exists({ "items.productId": doc._id }).exec();
-  const orderedSet = new Set(hasOrder ? [doc._id.toString()] : []);
+  const doc = toProductDoc(row);
+  const orderedSet = new Set((await productHasOrders(doc._id)) ? [doc._id] : []);
   return serializeAdminProduct(doc, orderedSet);
 }
 
@@ -250,9 +283,12 @@ export async function createAdminProduct(
   input: AdminProductInput,
   admin: AuthenticatedAdmin,
 ): Promise<AdminProductDTO> {
-  await connectDB();
+  const db = getDb();
 
-  const existing = await ProductModel.exists({ slug: input.slug }).exec();
+  const existing = await db.product.findUnique({
+    where: { slug: input.slug },
+    select: { id: true },
+  });
   if (existing) {
     throw new AppError("SLUG_EXISTS", 409);
   }
@@ -261,38 +297,35 @@ export async function createAdminProduct(
   const variants = normalizeVariants(input.variants);
   const stock = computeProductStock(variants, input.stock);
 
-  const created = await ProductModel.create({
-    slug: input.slug,
-    category: input.category,
-    name: input.name,
-    description: input.description,
-    price: input.price,
-    ...(input.compareAtPrice !== undefined && input.compareAtPrice !== null
-      ? { compareAtPrice: input.compareAtPrice }
-      : {}),
-    images,
-    imageMeta,
-    variants,
-    stock,
-    isCustomizable: input.isCustomizable,
-    customization: input.isCustomizable
-      ? {
-          allowText: input.customization.allowText,
-          allowPhoto: input.customization.allowPhoto,
-          maxChars: input.customization.allowText ? input.customization.maxChars : 0,
-        }
-      : { allowText: false, allowPhoto: false, maxChars: 0 },
-    active: input.active,
-    featured: input.featured,
-    sortOrder: input.sortOrder,
-    version: 1,
-    updatedBy: admin.id,
+  const created = await db.product.create({
+    data: {
+      id: newId(),
+      ...toProductData({
+        slug: input.slug,
+        category: input.category,
+        name: input.name,
+        description: input.description,
+        price: input.price,
+        compareAtPrice: input.compareAtPrice ?? undefined,
+        images,
+        imageMeta,
+        variants,
+        stock,
+        isCustomizable: input.isCustomizable,
+        customization: customizationFor(input),
+        active: input.active,
+        featured: input.featured,
+        sortOrder: input.sortOrder,
+      }),
+      version: 1,
+      updatedBy: admin.id,
+    },
   });
 
   revalidateTag(CACHE_TAGS.products, "max");
   revalidateTag(CACHE_TAGS.product(created.slug), "max");
 
-  return serializeAdminProduct(created.toObject() as ProductDoc, new Set());
+  return serializeAdminProduct(toProductDoc(created), new Set());
 }
 
 export async function updateAdminProduct(
@@ -300,23 +333,23 @@ export async function updateAdminProduct(
   input: UpdateProductInput,
   admin: AuthenticatedAdmin,
 ): Promise<AdminProductDTO> {
-  await connectDB();
+  const db = getDb();
 
-  const current = await ProductModel.findById(id).lean<ProductDoc | null>().exec();
-  if (!current) {
+  const currentRow = await db.product.findUnique({ where: { id } });
+  if (!currentRow) {
     throw new AppError("PRODUCT_NOT_FOUND", 404);
   }
+  const current = toProductDoc(currentRow);
 
-  const currentVersion = current.version ?? 1;
-  if (currentVersion !== input.version) {
+  if (current.version !== input.version) {
     throw new AppError("VERSION_CONFLICT", 409);
   }
 
   if (input.slug !== current.slug) {
-    const slugConflict = await ProductModel.exists({
-      slug: input.slug,
-      _id: { $ne: current._id },
-    }).exec();
+    const slugConflict = await db.product.findFirst({
+      where: { slug: input.slug, id: { not: current._id } },
+      select: { id: true },
+    });
     if (slugConflict) {
       throw new AppError("SLUG_EXISTS", 409);
     }
@@ -329,67 +362,48 @@ export async function updateAdminProduct(
   const variants = normalizeVariants(input.variants);
   const stock = computeProductStock(variants, input.stock);
 
-  const setFields: Record<string, unknown> = {
-    slug: input.slug,
-    category: input.category,
-    name: input.name,
-    description: input.description,
-    price: input.price,
-    images,
-    imageMeta,
-    variants,
-    stock,
-    isCustomizable: input.isCustomizable,
-    customization: input.isCustomizable
-      ? {
-          allowText: input.customization.allowText,
-          allowPhoto: input.customization.allowPhoto,
-          maxChars: input.customization.allowText ? input.customization.maxChars : 0,
-        }
-      : { allowText: false, allowPhoto: false, maxChars: 0 },
-    active: input.active,
-    featured: input.featured,
-    sortOrder: input.sortOrder,
-    updatedBy: admin.id,
-  };
-
-  const unsetFields: Record<string, 1> = {};
-  if (input.compareAtPrice !== undefined && input.compareAtPrice !== null) {
-    setFields.compareAtPrice = input.compareAtPrice;
-  } else {
-    unsetFields.compareAtPrice = 1;
-  }
-
-  const updated = await ProductModel.findOneAndUpdate(
-    {
-      _id: id,
-      $or: [
-        { version: input.version },
-        ...(input.version === 1 ? [{ version: { $exists: false } }] : []),
-      ],
+  const result = await db.product.updateMany({
+    where: { id, version: input.version },
+    data: {
+      ...toProductData({
+        slug: input.slug,
+        category: input.category,
+        name: input.name,
+        description: input.description,
+        price: input.price,
+        compareAtPrice: input.compareAtPrice ?? undefined,
+        images,
+        imageMeta,
+        variants,
+        stock,
+        isCustomizable: input.isCustomizable,
+        customization: customizationFor(input),
+        active: input.active,
+        featured: input.featured,
+        sortOrder: input.sortOrder,
+      }),
+      updatedBy: admin.id,
+      version: { increment: 1 },
     },
-    {
-      $set: setFields,
-      ...(Object.keys(unsetFields).length > 0 ? { $unset: unsetFields } : {}),
-      $inc: { version: 1 },
-    },
-    { new: true },
-  )
-    .lean<ProductDoc | null>()
-    .exec();
+  });
 
-  if (!updated) {
+  if (result.count === 0) {
     throw new AppError("VERSION_CONFLICT", 409);
   }
+
+  const updatedRow = await db.product.findUnique({ where: { id } });
+  if (!updatedRow) {
+    throw new AppError("PRODUCT_NOT_FOUND", 404);
+  }
+  const updated = toProductDoc(updatedRow);
 
   revalidateTag(CACHE_TAGS.products, "max");
   revalidateTag(CACHE_TAGS.product(current.slug), "max");
   revalidateTag(CACHE_TAGS.product(updated.slug), "max");
 
-  const hasOrder = await OrderModel.exists({ "items.productId": updated._id }).exec();
   return serializeAdminProduct(
     updated,
-    new Set(hasOrder ? [updated._id.toString()] : []),
+    new Set((await productHasOrders(updated._id)) ? [updated._id] : []),
   );
 }
 
@@ -399,12 +413,13 @@ export async function quickUpdateProductStock(
   version: number,
   admin: AuthenticatedAdmin,
 ): Promise<AdminProductDTO> {
-  await connectDB();
+  const db = getDb();
 
-  const current = await ProductModel.findById(id).lean<ProductDoc | null>().exec();
-  if (!current) {
+  const currentRow = await db.product.findUnique({ where: { id } });
+  if (!currentRow) {
     throw new AppError("PRODUCT_NOT_FOUND", 404);
   }
+  const current = toProductDoc(currentRow);
 
   const hasVariantStock = (current.variants ?? []).some((g) =>
     g.values.some((v) => v.stock !== undefined),
@@ -413,31 +428,27 @@ export async function quickUpdateProductStock(
     throw new AppError("VARIANT_STOCK_MANAGED", 400);
   }
 
-  const updated = await ProductModel.findOneAndUpdate(
-    {
-      _id: id,
-      $or: [{ version }, ...(version === 1 ? [{ version: { $exists: false } }] : [])],
-    },
-    {
-      $set: { stock, updatedBy: admin.id },
-      $inc: { version: 1 },
-    },
-    { new: true },
-  )
-    .lean<ProductDoc | null>()
-    .exec();
+  const result = await db.product.updateMany({
+    where: { id, version },
+    data: { stock, updatedBy: admin.id, version: { increment: 1 } },
+  });
 
-  if (!updated) {
+  if (result.count === 0) {
     throw new AppError("VERSION_CONFLICT", 409);
   }
+
+  const updatedRow = await db.product.findUnique({ where: { id } });
+  if (!updatedRow) {
+    throw new AppError("PRODUCT_NOT_FOUND", 404);
+  }
+  const updated = toProductDoc(updatedRow);
 
   revalidateTag(CACHE_TAGS.products, "max");
   revalidateTag(CACHE_TAGS.product(updated.slug), "max");
 
-  const hasOrder = await OrderModel.exists({ "items.productId": updated._id }).exec();
   return serializeAdminProduct(
     updated,
-    new Set(hasOrder ? [updated._id.toString()] : []),
+    new Set((await productHasOrders(updated._id)) ? [updated._id] : []),
   );
 }
 
@@ -445,22 +456,21 @@ export async function archiveOrDeleteAdminProduct(
   id: string,
   admin: AuthenticatedAdmin,
 ): Promise<{ action: "archived" | "deleted" }> {
-  await connectDB();
+  const db = getDb();
 
-  const product = await ProductModel.findById(id).lean<ProductDoc | null>().exec();
+  const product = await db.product.findUnique({
+    where: { id },
+    select: { id: true, slug: true },
+  });
   if (!product) {
     throw new AppError("PRODUCT_NOT_FOUND", 404);
   }
 
-  const hasOrders = await OrderModel.exists({
-    "items.productId": product._id,
-  }).exec();
-
-  if (hasOrders) {
-    await ProductModel.updateOne(
-      { _id: product._id },
-      { $set: { active: false, updatedBy: admin.id }, $inc: { version: 1 } },
-    ).exec();
+  if (await productHasOrders(product.id)) {
+    await db.product.update({
+      where: { id: product.id },
+      data: { active: false, updatedBy: admin.id, version: { increment: 1 } },
+    });
     revalidateTag(CACHE_TAGS.products, "max");
     revalidateTag(CACHE_TAGS.product(product.slug), "max");
     return { action: "archived" };
@@ -470,7 +480,7 @@ export async function archiveOrDeleteAdminProduct(
     throw new AppError("OWNER_REQUIRED_TO_DELETE", 403);
   }
 
-  await ProductModel.deleteOne({ _id: product._id }).exec();
+  await db.product.delete({ where: { id: product.id } });
   revalidateTag(CACHE_TAGS.products, "max");
   revalidateTag(CACHE_TAGS.product(product.slug), "max");
   return { action: "deleted" };

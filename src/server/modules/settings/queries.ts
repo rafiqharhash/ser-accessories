@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
-import { connectDB } from "@/server/db/connection";
+import { getDb } from "@/server/db/connection";
 import { CACHE_TAGS } from "@/server/cache-tags";
-import { SettingsModel, type SettingsDoc } from "@/server/db/models/Settings";
+import { SETTINGS_ID, toSettingsDoc } from "@/server/db/models/Settings";
 import type { LocalizedText } from "@/shared/types/product";
 
 export interface PublicSettingsDTO {
@@ -16,12 +16,9 @@ export interface PublicSettingsDTO {
 
 const getPublicSettingsCached = unstable_cache(
   async (): Promise<PublicSettingsDTO | null> => {
-    await connectDB();
-    const doc = await SettingsModel.findOne({ singletonKey: "default" })
-      .lean<SettingsDoc | null>()
-      .exec();
-
-    if (!doc) return null;
+    const row = await getDb().settings.findUnique({ where: { id: SETTINGS_ID } });
+    if (!row) return null;
+    const doc = toSettingsDoc(row);
 
     return {
       instapayHandle: doc.instapayHandle,

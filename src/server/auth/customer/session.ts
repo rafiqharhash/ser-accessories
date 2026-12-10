@@ -1,8 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { isValidObjectId } from "mongoose";
-import { connectDB } from "@/server/db/connection";
-import { CustomerModel, type CustomerDoc } from "@/server/db/models/Customer";
+import { getDb } from "@/server/db/connection";
+import { isValidId } from "@/server/db/ids";
 import { logError } from "@/server/logger";
 import {
   CUSTOMER_COOKIE_NAME,
@@ -41,14 +40,20 @@ export async function endCustomerSession(): Promise<void> {
 export const getCurrentCustomer = cache(async (): Promise<CurrentCustomer | null> => {
   const store = await cookies();
   const claims = await verifyCustomerToken(store.get(CUSTOMER_COOKIE_NAME)?.value);
-  if (!claims || !isValidObjectId(claims.sub)) return null;
+  if (!claims || !isValidId(claims.sub)) return null;
 
   try {
-    await connectDB();
-    const customer = await CustomerModel.findById(claims.sub)
-      .select({ email: 1, name: 1, locale: 1, emailVerifiedAt: 1, passwordChangedAt: 1 })
-      .lean<CustomerDoc | null>()
-      .exec();
+    const customer = await getDb().customer.findUnique({
+      where: { id: claims.sub },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        locale: true,
+        emailVerifiedAt: true,
+        passwordChangedAt: true,
+      },
+    });
 
     if (!customer || !customer.emailVerifiedAt) return null;
     if (customer.passwordChangedAt) {
@@ -57,7 +62,7 @@ export const getCurrentCustomer = cache(async (): Promise<CurrentCustomer | null
     }
 
     return {
-      id: customer._id.toString(),
+      id: customer.id,
       email: customer.email,
       name: customer.name,
       locale: customer.locale,

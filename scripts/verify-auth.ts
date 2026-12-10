@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
-process.env.MONGODB_URI ??= "mongodb://127.0.0.1:27017/ser-test";
+process.env.DATABASE_URL ??= "mysql://root:password@127.0.0.1:3306/ser-test";
 process.env.AUTH_SECRET ??= "test-auth-secret-0123456789abcdef";
 process.env.ORDER_TOKEN_SECRET ??= "test-order-secret-0123456789abcdef";
 process.env.S3_REGION ??= "eu-central-1";

@@ -8,7 +8,7 @@ scroll animations and a 3D card holder preview.
 
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
 - next-intl: locales `ar` (default, RTL) and `en`, routes `/ar` and `/en`
-- MongoDB + Mongoose, AWS S3 (private bucket, presigned uploads)
+- MySQL 8 / MariaDB + Prisma ORM, AWS S3 (private bucket, presigned uploads)
 - Zod (shared client/server validation), jose (sessions), bcryptjs (passwords)
 - Nodemailer (SMTP) for verification and password reset emails
 - Three.js for the 3D card holder; self-hosted fonts (Cormorant Garamond, Manrope, Amiri, IBM Plex Sans Arabic)
@@ -18,8 +18,9 @@ See **ARCHITECTURE.md** for the folder layers, the authentication design and the
 ## Setup
 
 ```bash
-npm install
-cp .env.example .env.local   # fill in MONGODB_URI, AUTH_SECRET, ORDER_TOKEN_SECRET, S3_*, SMTP_*
+npm install                  # also generates the Prisma client
+cp .env.example .env.local   # fill in DATABASE_URL, AUTH_SECRET, ORDER_TOKEN_SECRET, S3_*, SMTP_*
+npm run db:deploy            # create the MySQL tables (prisma/migrations)
 npm run seed                 # 12 sample leather products, 27 Egypt governorates, settings, admin
 npm run dev
 ```
@@ -47,9 +48,14 @@ SMTP provider). In development without `SMTP_HOST`, emails are printed to the te
 
 ### Upgrading an existing database
 
-`npm run seed` is idempotent. On a database from the previous jewelry catalog it also hides the old
-ring and bracelet products (they stay for order history), and gives existing admins a username taken
-from their email address (printed in the output).
+`npm run seed` is idempotent: it only inserts what is missing, and hides products whose category the
+store no longer sells (they stay for order history).
+
+### Database schema
+
+The schema lives in `prisma/schema.prisma`. After changing it, run `npm run db:migrate` to create a
+migration in `prisma/migrations/`, and commit it. `npm run db:deploy` (also run by `amplify.yml`)
+applies pending migrations. `npm run db:studio` opens a table browser.
 
 ### Sample content
 
@@ -70,6 +76,9 @@ Replace prices and photos from the admin. The home page images live in `public/i
 | --------------------- | -------------------------------------------------------------- |
 | `npm run dev`         | Dev server                                                     |
 | `npm run seed`        | Seed products, zones, settings and the first admin             |
+| `npm run db:deploy`   | Apply pending database migrations                              |
+| `npm run db:migrate`  | Create a migration after editing `prisma/schema.prisma` (dev)  |
+| `npm run db:studio`   | Browse the database tables                                     |
 | `npm run build`       | Production build                                               |
 | `npm start`           | Serve the production build                                     |
 | `npm run lint`        | ESLint (includes the layer boundary rules)                     |
@@ -101,9 +110,9 @@ Replace prices and photos from the admin. The home page images live in `public/i
 
 ## Amplify deployment
 
-- **Build spec (`amplify.yml`):** Configured for Next.js SSR (`preBuild: npm ci`, writes only runtime env vars into `.env.production` via `env | grep`, runs `npm run build`, outputs `.next`).
+- **Build spec (`amplify.yml`):** Configured for Next.js SSR (`preBuild: npm ci`, writes only runtime env vars into `.env.production` via `env | grep`, applies database migrations with `prisma migrate deploy`, runs `npm run build`, outputs `.next`). The build therefore needs network access to the database.
 - **Required Amplify environment variable NAMES (configure in Amplify Console -> App settings -> Environment variables):**
-  - `MONGODB_URI`
+  - `DATABASE_URL` (`mysql://user:password@host:3306/database`)
   - `AUTH_SECRET` (`32+` characters)
   - `ORDER_TOKEN_SECRET` (`32+` characters, distinct from `AUTH_SECRET`)
   - `CRON_SECRET` (`32+` characters)
@@ -113,18 +122,18 @@ Replace prices and photos from the admin. The home page images live in `public/i
   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (verification and password reset emails)
   - Optional: `TRUSTED_PROXY_HOPS` (default `1` for CloudFront/Amplify)
   - Do **not** set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `ALLOW_TEST_DATA_RESET=true`, or `ALLOW_DIAGNOSTICS=true` in production.
-- **`.env.production` special-character caveat:** `amplify.yml` copies the runtime env vars into `.env.production` via unquoted `env | grep -e '^NAME='`. URL query characters (`?`, `&`, `=`, `@`, `%`) survive intact, while Next.js's `dotenv`/`dotenv-expand` parser treats `#` as a comment and `$` as variable expansion — URL-encode `#` as `%23` and `$` as `%24` in `MONGODB_URI` passwords and avoid `#`/`$` in secrets.
+- **`.env.production` special-character caveat:** `amplify.yml` copies the runtime env vars into `.env.production` via unquoted `env | grep -e '^NAME='`. URL query characters (`?`, `&`, `=`, `@`, `%`) survive intact, while Next.js's `dotenv`/`dotenv-expand` parser treats `#` as a comment and `$` as variable expansion — URL-encode `#` as `%23` and `$` as `%24` in `DATABASE_URL` passwords and avoid `#`/`$` in secrets.
 - **Node 22 setting:** In Amplify Console -> **Build settings -> Build image settings**, select a Node 22 build image (or rely on `.nvmrc` = `22` / `package.json` `engines`).
 - **Compute role requirement:** Attach an IAM **SSR Compute Role** in Amplify Hosting -> **App settings -> IAM roles** with access to the private S3 bucket:
   - `s3:ListBucket` on the bucket ARN
   - `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` on the bucket object ARN (`/*`)
 - **S3 CORS origins:** In S3 -> **Permissions -> Cross-origin resource sharing (CORS)**, allow `POST` with `AllowedHeaders: ["*"]` from both the Amplify branch domain (`https://<branch>.<appId>.amplifyapp.com`) and your custom production origin(s) (`https://<your-domain>` and `https://www.<your-domain>` if used).
-- **MongoDB Atlas network access:** Amplify SSR compute runs on dynamic AWS IPs without a fixed static egress IP unless attached to a VPC NAT gateway. Either configure Atlas VPC Peering / AWS PrivateLink, or allow `0.0.0.0/0` in Atlas Network Access protected by strong SCRAM credentials and mandatory TLS.
+- **MySQL network access:** Amplify SSR compute (and the build) runs on dynamic AWS IPs without a fixed static egress IP unless attached to a VPC NAT gateway. For Amazon RDS, either make the instance publicly accessible with a security group, a strong password and TLS required (`require_secure_transport=ON`, add `?ssl=true` to `DATABASE_URL`), or reach it through a VPC.
 
 ## Production checklist
 
 - **Required environment variables (runtime & build):**
-  - `MONGODB_URI` — MongoDB Atlas URI (ensure Mongoose indexes sync, including the TTL index on `ratelimits.expiresAt`).
+  - `DATABASE_URL` — MySQL 8 / MariaDB 10.6+ connection string. Tables come from `prisma migrate deploy`. Expired rate limit and email token rows are purged by the order expiry job (MySQL has no TTL index).
   - `AUTH_SECRET` — Random **32+ character** secret.
   - `ORDER_TOKEN_SECRET` — Random **32+ character** secret (different from `AUTH_SECRET`).
   - `CRON_SECRET` — Random **32+ character** secret used in the `x-cron-secret` (or `Authorization: Bearer`) header for `POST /api/cron/expire-orders`.

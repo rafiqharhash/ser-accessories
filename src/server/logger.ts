@@ -1,7 +1,7 @@
 type LogMetaValue = string | number | boolean | undefined;
 
 const REDACTED_PATTERNS: Array<[RegExp, string]> = [
-  [/mongodb(?:\+srv)?:\/\/[^\s"']+/gi, "[REDACTED_URI]"],
+  [/(?:mysql|mariadb):\/\/[^\s"']+/gi, "[REDACTED_URI]"],
   [/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [REDACTED_TOKEN]"],
   [/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[REDACTED_JWT]"],
   [/\b(?:receipts|custom)\/[0-9]{4}\/[0-9]{2}\/[^\s"']+/gi, "[REDACTED_KEY]"],

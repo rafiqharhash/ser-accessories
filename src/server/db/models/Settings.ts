@@ -1,9 +1,11 @@
-import mongoose, { Schema, type Model, type Types } from "mongoose";
+import type { Settings } from "@/generated/prisma/client";
 import type { LocalizedText } from "@/shared/types/product";
+import { opt } from "./_util";
+
+/** The store settings live in a single row with this id. */
+export const SETTINGS_ID = 1;
 
 export interface SettingsDoc {
-  _id: Types.ObjectId;
-  singletonKey: string;
   instapayHandle: string;
   vodafoneCashNumber: string;
   whatsappNumber: string;
@@ -18,36 +20,19 @@ export interface SettingsDoc {
   updatedAt: Date;
 }
 
-const optionalLocalizedTextSchema = new Schema<LocalizedText>(
-  {
-    ar: { type: String, default: "", trim: true },
-    en: { type: String, default: "", trim: true },
-  },
-  { _id: false },
-);
-
-const settingsSchema = new Schema<SettingsDoc>(
-  {
-    singletonKey: {
-      type: String,
-      default: "default",
-      unique: true,
-      immutable: true,
-    },
-    instapayHandle: { type: String, required: true, trim: true },
-    vodafoneCashNumber: { type: String, required: true, trim: true },
-    whatsappNumber: { type: String, required: true, trim: true },
-    contactEmail: { type: String, required: true, trim: true, lowercase: true },
-    freeShippingThreshold: { type: Number, min: 0 },
-    staleOrderExpiryHours: { type: Number, min: 1, max: 720, default: 72 },
-    storeName: { type: optionalLocalizedTextSchema },
-    announcementBar: { type: optionalLocalizedTextSchema },
-    version: { type: Number, default: 1, min: 1 },
-    updatedBy: { type: String, trim: true },
-  },
-  { timestamps: true },
-);
-
-export const SettingsModel: Model<SettingsDoc> =
-  (mongoose.models.Settings as Model<SettingsDoc> | undefined) ||
-  mongoose.model<SettingsDoc>("Settings", settingsSchema);
+export function toSettingsDoc(row: Settings): SettingsDoc {
+  return {
+    instapayHandle: row.instapayHandle,
+    vodafoneCashNumber: row.vodafoneCashNumber,
+    whatsappNumber: row.whatsappNumber,
+    contactEmail: row.contactEmail,
+    freeShippingThreshold: opt(row.freeShippingThreshold),
+    staleOrderExpiryHours: row.staleOrderExpiryHours,
+    storeName: { ar: row.storeNameAr, en: row.storeNameEn },
+    announcementBar: { ar: row.announcementBarAr, en: row.announcementBarEn },
+    version: row.version,
+    updatedBy: opt(row.updatedBy),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
