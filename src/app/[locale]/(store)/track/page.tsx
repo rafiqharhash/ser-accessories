@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { TrackOrderClient } from "@/features/orders/components/TrackOrderClient";
+import { TrackOrderClient } from "@/components/order/TrackOrderClient";
 import { routing, type Locale } from "@/i18n/routing";
-import { buildPageMetadata } from "@/server/seo";
+import { buildPageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

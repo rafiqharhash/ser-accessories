@@ -1,5 +1,5 @@
 import { forwardRef, useId, type TextareaHTMLAttributes } from "react";
-import { cn } from "@/shared/utils/cn";
+import { cn } from "@/lib/cn";
 import { fieldControl, fieldError, fieldLabel } from "./field";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {

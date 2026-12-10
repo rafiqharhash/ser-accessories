@@ -1,17 +1,12 @@
 import type { MetadataRoute } from "next";
 import { routing } from "@/i18n/routing";
-import { CATEGORY_SLUGS } from "@/shared/catalog";
-import { connectDB } from "@/server/db/connection";
-import { buildAbsoluteUrl } from "@/server/seo";
-import { ProductModel, type ProductDoc } from "@/server/db/models/Product";
+import { connectDB } from "@/lib/db";
+import { buildAbsoluteUrl } from "@/lib/seo";
+import { ProductModel, type ProductDoc } from "@/models/Product";
 
 export const dynamic = "force-dynamic";
 
-const STATIC_STORE_ROUTES = [
-  "",
-  "/shop",
-  ...Object.values(CATEGORY_SLUGS).map((slug) => `/shop/${slug}`),
-] as const;
+const STATIC_STORE_ROUTES = ["", "/shop", "/shop/rings", "/shop/bracelets"] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];

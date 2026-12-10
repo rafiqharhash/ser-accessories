@@ -1,17 +1,15 @@
-import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { changeOwnPassword } from "@/server/modules/admins/service";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { setAdminSessionCookie } from "@/server/auth/admin/session";
-import { signAdminToken } from "@/server/auth/admin/token";
-import { changePasswordSchema } from "@/shared/schemas/admin-catalog";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { changeOwnPassword } from "@/lib/admin/team-service";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { OrderError } from "@/lib/orders/service";
+import { changePasswordSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdminApi({ allowPendingPasswordChange: true });
+  const auth = await requireAdminApi({ roles: ["owner", "staff"] });
   if (!auth.ok) return auth.response;
 
   let body: unknown;
@@ -34,18 +32,9 @@ export async function POST(request: NextRequest) {
 
   try {
     await changeOwnPassword(parsed.data, auth.admin);
-    // Changing the password ends older sessions, so hand this browser a fresh one.
-    await setAdminSessionCookie(
-      await signAdminToken({
-        sub: auth.admin.id,
-        username: auth.admin.username,
-        name: auth.admin.name,
-        role: auth.admin.role,
-      }),
-    );
     return jsonOk({ ok: true }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("POST /api/admin/account/password", error);

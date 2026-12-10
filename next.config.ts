@@ -54,7 +54,7 @@ const nextConfig: NextConfig = {
     localPatterns: [
       { pathname: "/api/media/**", search: "" },
       { pathname: "/products/**", search: "" },
-      { pathname: "/images/**", search: "" },
+      { pathname: "/logo.png", search: "" },
       { pathname: "/og-default.png", search: "" },
     ],
   },

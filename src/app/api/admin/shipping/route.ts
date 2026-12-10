@@ -1,7 +1,7 @@
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { listAdminShippingZones } from "@/server/modules/shipping/admin-service";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { listAdminShippingZones } from "@/lib/admin/shipping-service";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { cn } from "@/shared/utils/cn";
+import { cn } from "@/lib/cn";
 
 export interface DrawerProps {
   open: boolean;
@@ -43,8 +43,8 @@ export function Drawer({
         if (event.target === ref.current) onClose();
       }}
       className={cn(
-        "my-0 h-dvh max-h-dvh w-full max-w-md border-espresso/20 bg-surface p-0 text-espresso",
-        "backdrop:bg-espresso/30 backdrop:backdrop-blur-sm",
+        "my-0 h-dvh max-h-dvh w-full max-w-md border-gold/40 bg-charcoal p-0 text-cream",
+        "backdrop:bg-ink/70 backdrop:backdrop-blur-sm",
         side === "end"
           ? "ms-auto me-0 border-s open:animate-slide-in-end rtl:open:animate-slide-in-start"
           : "ms-0 me-auto border-e open:animate-slide-in-start rtl:open:animate-slide-in-end",
@@ -52,15 +52,15 @@ export function Drawer({
       )}
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between gap-4 border-b border-espresso/12 px-6 py-5">
-          <h2 className="font-heading text-product font-semibold text-espresso">
+        <div className="flex items-center justify-between gap-4 border-b border-gold/25 px-6 py-5">
+          <h2 className="text-product font-semibold text-gold-light ltr:tracking-[0.04em] rtl:font-bold">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="text-umber transition-colors duration-300 hover:text-gold-deep"
+            className="text-muted transition-colors duration-300 hover:text-gold"
           >
             <svg
               aria-hidden="true"
@@ -75,7 +75,7 @@ export function Drawer({
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-6">{children}</div>
-        {footer && <div className="border-t border-espresso/12 px-6 py-5">{footer}</div>}
+        {footer && <div className="border-t border-gold/25 px-6 py-5">{footer}</div>}
       </div>
     </dialog>
   );

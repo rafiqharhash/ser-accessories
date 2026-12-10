@@ -1,7 +1,6 @@
 import { setRequestLocale } from "next-intl/server";
-import { AdminProductForm } from "@/features/admin/components/AdminProductForm";
+import { AdminProductForm } from "@/components/admin/AdminProductForm";
 import type { Locale } from "@/i18n/routing";
-import { requireAdminPage } from "@/server/auth/admin/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +11,5 @@ export default async function NewAdminProductPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
-  await requireAdminPage(locale);
   return <AdminProductForm />;
 }

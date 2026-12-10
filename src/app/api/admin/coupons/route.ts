@@ -1,13 +1,10 @@
-import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import {
-  createAdminCoupon,
-  listAdminCoupons,
-} from "@/server/modules/coupons/admin-service";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { couponInputSchema } from "@/shared/schemas/admin-catalog";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { createAdminCoupon, listAdminCoupons } from "@/lib/admin/coupons-service";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { OrderError } from "@/lib/orders/service";
+import { couponInputSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -50,7 +47,7 @@ export async function POST(request: NextRequest) {
     const coupon = await createAdminCoupon(parsed.data, auth.admin);
     return jsonOk({ coupon }, 201, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("POST /api/admin/coupons", error);

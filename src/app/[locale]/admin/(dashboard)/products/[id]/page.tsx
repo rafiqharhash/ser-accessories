@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { AdminProductForm } from "@/features/admin/components/AdminProductForm";
+import { AdminProductForm } from "@/components/admin/AdminProductForm";
 import type { Locale } from "@/i18n/routing";
-import { getAdminProductById } from "@/server/modules/catalog/admin-service";
-import { objectIdSchema } from "@/shared/schemas/admin-catalog";
-import { requireAdminPage } from "@/server/auth/admin/guard";
+import { getAdminProductById } from "@/lib/admin/products-service";
+import { objectIdSchema } from "@/lib/schemas/admin-5b";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +14,6 @@ export default async function EditAdminProductPage({
 }) {
   const { locale, id } = await params;
   setRequestLocale(locale as Locale);
-  await requireAdminPage(locale);
 
   const parsedId = objectIdSchema.safeParse(id);
   if (!parsedId.success) notFound();

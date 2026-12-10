@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { connectDB } from "@/server/db/connection";
-import { evaluateCoupon } from "@/server/modules/coupons/evaluate";
-import { checkRateLimit, getClientIp } from "@/server/http/rate-limit";
-import { couponValidateSchema } from "@/shared/schemas/checkout";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { connectDB } from "@/lib/db";
+import { evaluateCoupon } from "@/lib/orders/coupon";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { couponValidateSchema } from "@/lib/schemas/checkout";
+import { logError } from "@/lib/logger";
 
 const COUPON_LIMIT = 20;
 const COUPON_WINDOW_MS = 10 * 60 * 1000;

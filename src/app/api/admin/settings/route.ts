@@ -1,13 +1,10 @@
-import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import {
-  getAdminSettings,
-  updateAdminSettings,
-} from "@/server/modules/settings/admin-service";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { settingsUpdateSchema } from "@/shared/schemas/admin-catalog";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { getAdminSettings, updateAdminSettings } from "@/lib/admin/settings-service";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { OrderError } from "@/lib/orders/service";
+import { settingsUpdateSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -50,7 +47,7 @@ export async function PATCH(request: NextRequest) {
     const settings = await updateAdminSettings(parsed.data, auth.admin);
     return jsonOk({ settings }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("PATCH /api/admin/settings", error);

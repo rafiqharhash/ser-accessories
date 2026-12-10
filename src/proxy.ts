@@ -1,7 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
-import { ADMIN_COOKIE_NAME, verifyAdminToken } from "@/server/auth/admin/token";
+import { ADMIN_COOKIE_NAME, verifyAdminToken } from "@/lib/auth/jwt";
 
 const intlMiddleware = createMiddleware(routing);
 

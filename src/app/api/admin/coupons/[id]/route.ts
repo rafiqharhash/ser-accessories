@@ -1,13 +1,10 @@
-import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import {
-  deleteAdminCoupon,
-  updateAdminCoupon,
-} from "@/server/modules/coupons/admin-service";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { objectIdSchema, updateCouponSchema } from "@/shared/schemas/admin-catalog";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { deleteAdminCoupon, updateAdminCoupon } from "@/lib/admin/coupons-service";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { OrderError } from "@/lib/orders/service";
+import { objectIdSchema, updateCouponSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -46,7 +43,7 @@ export async function PATCH(
     const coupon = await updateAdminCoupon(parsedId.data, parsed.data, auth.admin);
     return jsonOk({ coupon }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("PATCH /api/admin/coupons/[id]", error);
@@ -71,7 +68,7 @@ export async function DELETE(
     await deleteAdminCoupon(parsedId.data);
     return jsonOk({ ok: true }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("DELETE /api/admin/coupons/[id]", error);

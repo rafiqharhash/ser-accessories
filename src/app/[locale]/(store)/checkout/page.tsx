@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CheckoutClient } from "@/features/checkout/components/CheckoutClient";
+import { CheckoutClient } from "@/components/checkout/CheckoutClient";
 import type { Locale } from "@/i18n/routing";
-import { getPublicSettings } from "@/server/modules/settings/queries";
-import { getActiveShippingZones } from "@/server/modules/shipping/queries";
-import { buildPageMetadata } from "@/server/seo";
+import { getPublicSettings } from "@/lib/data/settings";
+import { getActiveShippingZones } from "@/lib/data/shipping-zones";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 

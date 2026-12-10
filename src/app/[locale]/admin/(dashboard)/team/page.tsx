@@ -1,8 +1,8 @@
 import { setRequestLocale } from "next-intl/server";
-import { AdminTeamClient } from "@/features/admin/components/AdminTeamClient";
+import { AdminTeamClient } from "@/components/admin/AdminTeamClient";
 import type { Locale } from "@/i18n/routing";
-import { listAdminTeam } from "@/server/modules/admins/service";
-import { requireAdminPage } from "@/server/auth/admin/guard";
+import { listAdminTeam } from "@/lib/admin/team-service";
+import { requireAdminPage } from "@/lib/auth/admin-guard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +14,8 @@ export default async function AdminTeamPage({
   const { locale } = await params;
   setRequestLocale(locale as Locale);
 
-  const admin = await requireAdminPage(locale, { roles: ["owner"] });
+  await requireAdminPage(locale, { roles: ["owner"] });
   const members = await listAdminTeam();
 
-  return <AdminTeamClient initialMembers={members} currentAdminId={admin.id} />;
+  return <AdminTeamClient initialMembers={members} />;
 }

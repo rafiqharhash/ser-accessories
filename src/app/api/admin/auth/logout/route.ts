@@ -1,5 +1,5 @@
-import { jsonOk } from "@/server/http/responses";
-import { clearAdminSessionCookie } from "@/server/auth/admin/session";
+import { jsonOk } from "@/lib/api";
+import { clearAdminSessionCookie } from "@/lib/auth/session";
 
 export async function POST() {
   await clearAdminSessionCookie();

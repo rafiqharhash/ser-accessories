@@ -1,10 +1,10 @@
-import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { addAdminInternalNote } from "@/server/modules/orders/admin-service";
-import { addInternalNoteSchema, objectIdSchema } from "@/shared/schemas/admin-orders";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { addAdminInternalNote } from "@/lib/orders/admin-service";
+import { OrderError } from "@/lib/orders/service";
+import { addInternalNoteSchema, objectIdSchema } from "@/lib/schemas/admin-orders";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -48,7 +48,7 @@ export async function POST(
 
     return jsonOk({ internalNotes }, 201, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("POST /api/admin/orders/[id]/notes", error);

@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from "react";
-import { cn } from "@/shared/utils/cn";
+import { cn } from "@/lib/cn";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   /** Adds a subtle gold lift on hover (for clickable cards). */
@@ -10,9 +10,9 @@ export function Card({ interactive, className, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl rounded-xl border border-espresso/12 bg-surface transition-[transform,box-shadow,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "border border-gold/25 bg-charcoal transition-all duration-500 ease-out",
         interactive &&
-          "hover:-translate-y-1 hover:border-espresso/20 hover:shadow-[0_12px_32px_rgb(43_29_20/0.12)]",
+          "hover:-translate-y-1 hover:border-gold hover:shadow-[0_12px_40px_-16px_var(--color-gold)]",
         className,
       )}
       {...props}
@@ -27,18 +27,21 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("font-heading text-product font-semibold text-espresso", className)}
+      className={cn(
+        "text-product font-semibold text-gold-light ltr:tracking-[0.04em] rtl:font-bold",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 export function CardBody({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-6 py-3 text-umber", className)} {...props} />;
+  return <div className={cn("px-6 py-3 text-cream/80", className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("border-t border-espresso/12 px-6 py-4", className)} {...props} />
+    <div className={cn("border-t border-gold/20 px-6 py-4", className)} {...props} />
   );
 }

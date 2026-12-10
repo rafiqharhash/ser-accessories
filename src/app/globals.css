@@ -1,55 +1,45 @@
 @import "tailwindcss";
 
 @theme {
-  /*
-   * Brand palette (role based).
-   *   canvas   page background (warm ivory)
-   *   surface  cards, inputs, drawers
-   *   sunken   tinted bands and picture placeholders
-   *   espresso primary text and primary buttons
-   *   umber    secondary text
-   *   gold     accents: rules, icons, large numerals (not for small text)
-   *   gold-deep small accent text (passes 4.5:1 on canvas)
-   *   thread   stitching / soft highlight
-   */
-  --color-canvas: #f6f1e7;
-  --color-surface: #fbf8f2;
-  --color-sunken: #efe7d8;
-  --color-espresso: #2b1d14;
-  --color-umber: #5c4a3d;
-  --color-gold: #a8854a;
-  --color-gold-deep: #7f6130;
-  --color-thread: #d9c59a;
+  /* Brand palette */
+  --color-ink: #0a0a0a;
+  --color-charcoal: #161616;
+  --color-gold: #c9a24b;
+  --color-gold-light: #e5c77a;
+  --color-gold-dark: #9a7b2f;
+  --color-cream: #f5efe0;
+  --color-muted: #8c8c8c;
 
-  --font-cormorant: var(--nf-cormorant), Georgia, serif;
-  --font-manrope: var(--nf-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-amiri: var(--nf-amiri), serif;
-  --font-plex-arabic: var(--nf-plex-arabic), sans-serif;
+  /* Explicit per-font utilities (used by the design-system showcase) */
+  --font-cinzel: var(--nf-cinzel), serif;
+  --font-inter: var(--nf-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-el-messiri: var(--nf-el-messiri), sans-serif;
+  --font-cairo: var(--nf-cairo), sans-serif;
 
   /* Type scale tokens (minimum 14px for small text) */
   --text-small: 0.875rem;
-  --text-small--line-height: 1.43;
-  --text-product: 1.5rem;
-  --text-product--line-height: 1.33;
-  --text-price: 1.125rem;
-  --text-price--line-height: 1.55;
-  --text-section: clamp(2.25rem, 1.9rem + 1.4vw, 3rem);
-  --text-section--line-height: 1.05;
-  --text-hero: clamp(3rem, 2.4rem + 2.4vw, 3.75rem);
-  --text-hero--line-height: 1;
+  --text-small--line-height: 1.5;
+  --text-product: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --text-product--line-height: 1.4;
+  --text-price: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --text-price--line-height: 1.3;
+  --text-section: clamp(2rem, 1.65rem + 1.4vw, 2.75rem);
+  --text-section--line-height: 1.25;
+  --text-hero: clamp(2.75rem, 2.15rem + 2.4vw, 4rem);
+  --text-hero--line-height: 1.15;
 
-  /* Capped letter-spacing tokens (Arabic stays 0em via utilities/base) */
+  /* Capped letter-spacing tokens (max 0.08em; Arabic stays 0em via utilities/base) */
   --tracking-wide: 0.04em;
-  --tracking-wider: 0.08em;
-  --tracking-widest: 0.16em;
+  --tracking-wider: 0.06em;
+  --tracking-widest: 0.08em;
 
-  /* Motion: weighted, decelerating curve used everywhere */
-  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-fade-in: fade-in 0.6s var(--ease-lux) both;
-  --animate-fade-up: rise 0.8s var(--ease-lux) both;
-  --animate-scale-in: scale-in 0.3s var(--ease-lux) both;
-  --animate-slide-in-end: slide-in-end 0.5s var(--ease-lux) both;
-  --animate-slide-in-start: slide-in-start 0.5s var(--ease-lux) both;
+  /* Motion */
+  --animate-fade-in: fade-in 0.7s ease-out both;
+  --animate-fade-up: fade-up 0.8s ease-out both;
+  --animate-scale-in: scale-in 0.25s ease-out both;
+
+  --animate-slide-in-end: slide-in-end 0.35s ease-out both;
+  --animate-slide-in-start: slide-in-start 0.35s ease-out both;
 
   @keyframes slide-in-end {
     from {
@@ -75,22 +65,14 @@
       opacity: 1;
     }
   }
-  @keyframes rise {
+  @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(32px);
+      transform: translateY(12px);
     }
     to {
       opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes ink {
-    from {
-      color: rgb(43 29 20 / 0.25);
-    }
-    to {
-      color: var(--color-espresso);
+      transform: translateY(0);
     }
   }
   @keyframes scale-in {
@@ -114,43 +96,38 @@
 }
 
 html[lang="en"] {
-  --heading-font: var(--nf-cormorant), Georgia, serif;
-  --body-font: var(--nf-manrope), ui-sans-serif, system-ui, sans-serif;
-  --body-size: 1rem;
-  --body-line: 1.5;
+  --heading-font: var(--nf-cinzel), serif;
+  --body-font: var(--nf-inter), ui-sans-serif, system-ui, sans-serif;
+  --body-size: 1.0625rem;
+  --body-line: 1.7;
   --body-weight: 400;
   --heading-weight: 600;
-  --heading-tracking: 0em;
-  --label-tracking: 0.16em;
+  --heading-tracking: 0.04em;
+  --label-tracking: 0.08em;
   --label-transform: uppercase;
 }
 
 html[lang="ar"] {
-  --heading-font: var(--nf-amiri), var(--nf-cormorant), serif;
-  --body-font: var(--nf-plex-arabic), var(--nf-manrope), sans-serif;
-  --body-size: 1.0625rem;
-  --body-line: 1.8;
-  --body-weight: 400;
+  --heading-font: var(--nf-el-messiri), sans-serif;
+  --body-font: var(--nf-cairo), sans-serif;
+  --body-size: 1.1875rem;
+  --body-line: 1.9;
+  --body-weight: 500;
   --heading-weight: 700;
   --heading-tracking: 0em;
   --label-tracking: 0em;
   --label-transform: none;
 }
 
-/* Arabic script needs taller lines than the Latin display sizes allow (diacritics, ascenders). */
-html[lang="ar"] :where(h1, h2, h3, h4, .font-heading, .text-hero, .text-section) {
-  line-height: 1.45 !important;
-}
-
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color-scheme: light;
+    background-color: var(--color-ink);
+    color-scheme: dark;
     scroll-behavior: smooth;
   }
 
   body {
-    @apply min-h-dvh bg-canvas font-body text-espresso antialiased;
+    @apply min-h-dvh bg-ink font-body text-cream antialiased;
     font-size: var(--body-size);
     line-height: var(--body-line);
     font-weight: var(--body-weight);
@@ -163,105 +140,59 @@ html[lang="ar"] :where(h1, h2, h3, h4, .font-heading, .text-hero, .text-section)
     font-family: var(--heading-font);
     font-weight: var(--heading-weight);
     letter-spacing: var(--heading-tracking);
-    color: var(--color-espresso);
-    text-wrap: balance;
+    color: var(--color-cream);
   }
 
-  p {
-    text-wrap: pretty;
+  html[lang="en"] h1,
+  html[lang="en"] h2 {
+    font-weight: 700;
   }
 
   html[lang="ar"] strong,
   html[lang="ar"] b {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   ::selection {
-    background-color: var(--color-thread);
-    color: var(--color-espresso);
+    background-color: var(--color-gold);
+    color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-gold);
+    outline: 1px solid var(--color-gold-light);
     outline-offset: 3px;
   }
 }
 
-/* Locale-aware typography utilities (uppercase & wide tracking in EN, natural in AR) */
+/* Locale-aware typography utilities (uppercase & 0.08em tracking in EN, natural in AR) */
 @utility type-eyebrow {
-  font-family: var(--body-font);
-  font-size: 0.75rem;
-  line-height: 1rem;
+  font-family: var(--heading-font);
+  font-size: var(--text-small);
+  line-height: 1.5;
   font-weight: 600;
   letter-spacing: var(--label-tracking);
   text-transform: var(--label-transform);
-  color: var(--color-gold-deep);
 }
 
 @utility type-label {
   font-size: var(--text-small);
-  line-height: 1.43;
-  font-weight: 500;
+  line-height: 1.5;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-transform);
 }
 
-/* Thin gold rule */
+/* Thin gold divider with a soft fade at both ends */
 @utility gold-line {
   height: 1px;
-  background-color: var(--color-gold);
-}
-
-/*
- * Scroll-driven motion. Browsers without view timelines simply show the content.
- *   .enter        fades and rises once when the page loads (stagger with animation-delay)
- *   .reveal       rises into place as it scrolls into view
- *   .reveal-word  ink fills a word as it crosses the viewport (tagline section)
- */
-@layer components {
-  .enter {
-    animation: rise 0.8s var(--ease-lux) both;
-  }
-
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-
-    .reveal-word {
-      animation: ink var(--ease-lux) both;
-      animation-timeline: view();
-    }
-  }
-
-  .lift {
-    transition:
-      transform 0.3s var(--ease-lux),
-      box-shadow 0.3s var(--ease-lux),
-      background-color 0.3s var(--ease-lux),
-      color 0.3s var(--ease-lux);
-  }
-  .lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgb(43 29 20 / 0.16);
-  }
-  .lift:active {
-    transform: scale(0.98);
-  }
-
-  .tilt-media {
-    transition: transform 0.5s var(--ease-lux);
-  }
-  .group:hover .tilt-media {
-    transform: perspective(900px) rotateY(-4deg) rotateX(2deg) scale(1.02);
-  }
+  background: linear-gradient(to right, transparent, var(--color-gold), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation: none !important;
+    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

@@ -1,10 +1,10 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { checkRateLimit, getClientIp } from "@/server/http/rate-limit";
-import { createUploadPresignedPost } from "@/server/storage/s3";
-import { presignRequestSchema } from "@/shared/schemas/upload";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { createUploadPresignedPost } from "@/lib/s3";
+import { presignRequestSchema } from "@/lib/schemas/upload";
+import { logError } from "@/lib/logger";
 
 const PRESIGN_LIMIT = 25;
 const PRESIGN_WINDOW_MS = 10 * 60 * 1000;

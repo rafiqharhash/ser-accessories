@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { bulkUpdateShippingFee } from "@/server/modules/shipping/admin-service";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { bulkShippingFeeSchema } from "@/shared/schemas/admin-catalog";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { bulkUpdateShippingFee } from "@/lib/admin/shipping-service";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { bulkShippingFeeSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 

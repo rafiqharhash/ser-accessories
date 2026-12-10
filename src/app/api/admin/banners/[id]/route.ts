@@ -1,13 +1,10 @@
-import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import {
-  deleteAdminBanner,
-  updateAdminBanner,
-} from "@/server/modules/banners/admin-service";
-import { requireAdminApi } from "@/server/auth/admin/guard";
-import { objectIdSchema, updateBannerSchema } from "@/shared/schemas/admin-catalog";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { deleteAdminBanner, updateAdminBanner } from "@/lib/admin/banners-service";
+import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { OrderError } from "@/lib/orders/service";
+import { objectIdSchema, updateBannerSchema } from "@/lib/schemas/admin-5b";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -46,7 +43,7 @@ export async function PATCH(
     const banner = await updateAdminBanner(parsedId.data, parsed.data, auth.admin);
     return jsonOk({ banner }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("PATCH /api/admin/banners/[id]", error);
@@ -71,7 +68,7 @@ export async function DELETE(
     await deleteAdminBanner(parsedId.data);
     return jsonOk({ ok: true }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("DELETE /api/admin/banners/[id]", error);

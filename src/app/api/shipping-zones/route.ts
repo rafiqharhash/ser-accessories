@@ -1,6 +1,6 @@
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { getActiveShippingZones } from "@/server/modules/shipping/queries";
-import { logError } from "@/server/logger";
+import { jsonError, jsonOk } from "@/lib/api";
+import { getActiveShippingZones } from "@/lib/data/shipping-zones";
+import { logError } from "@/lib/logger";
 
 export async function GET() {
   try {

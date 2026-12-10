@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/shared/utils/cn";
+import { cn } from "@/lib/cn";
 
 export type ToastVariant = "success" | "error" | "info";
 
@@ -27,9 +27,9 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const accent: Record<ToastVariant, string> = {
-  success: "bg-emerald-600",
-  error: "bg-red-600",
-  info: "bg-gold",
+  success: "border-s-emerald-400",
+  error: "border-s-red-400",
+  info: "border-s-gold",
 };
 
 const DURATION_MS = 4000;
@@ -67,19 +67,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={item.id}
             role="status"
             className={cn(
-              "pointer-events-auto flex animate-fade-up items-start gap-3 rounded-xl border border-espresso/12 bg-surface px-4 py-3 shadow-[0_12px_32px_rgb(43_29_20/0.16)]",
+              "pointer-events-auto flex animate-fade-up items-start gap-3 border border-s-4 border-gold/40 bg-charcoal px-4 py-3 shadow-xl",
+              accent[item.variant],
             )}
           >
-            <span
-              aria-hidden="true"
-              className={cn("mt-2 size-2 shrink-0 rounded-full", accent[item.variant])}
-            />
-            <p className="flex-1 text-base text-espresso">{item.message}</p>
+            <p className="flex-1 text-base text-cream">{item.message}</p>
             <button
               type="button"
               onClick={() => dismiss(item.id)}
               aria-label={t("dismiss")}
-              className="text-umber transition-colors duration-300 hover:text-gold-deep"
+              className="text-muted transition-colors duration-300 hover:text-gold"
             >
               <svg
                 aria-hidden="true"

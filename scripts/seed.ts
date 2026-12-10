@@ -1,40 +1,33 @@
 import { config as loadEnv } from "dotenv";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
-import { connectDB } from "@/server/db/connection";
-import { sampleProducts } from "./data/products";
+import { connectDB } from "../src/lib/db";
+import { mockProducts } from "../src/lib/mock/products";
 import {
   AdminUserModel,
-  AuthTokenModel,
-  CustomerModel,
   ProductModel,
   SettingsModel,
   ShippingZoneModel,
   type ProductVariantGroupDoc,
-} from "@/server/db/models";
-import {
-  PRODUCT_CATEGORIES,
-  type ColorKey,
-  type LocalizedText,
-  type MaterialKey,
-} from "@/shared/types/product";
+} from "../src/models";
+import type { ColorKey, LocalizedText, MaterialKey } from "../src/types/product";
 
 // Load `.env.local` first (Next.js convention), then `.env` without overriding.
 loadEnv({ path: ".env.local", override: false });
 loadEnv({ path: ".env", override: false });
 
 const MATERIAL_LABELS: Record<MaterialKey, LocalizedText> = {
-  fullGrain: { ar: "جلد طبيعي كامل", en: "Full grain" },
-  vegTan: { ar: "مدبوغ نباتيًا", en: "Vegetable tanned" },
-  pebbled: { ar: "محبب", en: "Pebbled" },
-  suede: { ar: "سويدي", en: "Suede" },
+  goldPlated: { ar: "مطلي بالذهب", en: "Gold plated" },
+  silver: { ar: "فضي", en: "Silver" },
+  roseGold: { ar: "روز جولد", en: "Rose gold" },
+  steel: { ar: "ستانلس ستيل", en: "Stainless steel" },
 };
 
 const COLOR_LABELS: Record<ColorKey, LocalizedText> = {
-  tan: { ar: "بيج", en: "Tan" },
-  cognac: { ar: "كونياك", en: "Cognac" },
-  espresso: { ar: "إسبريسو", en: "Espresso" },
   black: { ar: "أسود", en: "Black" },
+  brown: { ar: "بني", en: "Brown" },
+  tan: { ar: "بيج", en: "Tan" },
+  white: { ar: "أبيض", en: "White" },
   burgundy: { ar: "عنابي", en: "Burgundy" },
 };
 
@@ -69,7 +62,7 @@ const EGYPT_GOVERNORATES: Array<{ governorate: LocalizedText; fee: number }> = [
 ];
 
 function buildVariantGroups(
-  product: (typeof sampleProducts)[number],
+  product: (typeof mockProducts)[number],
 ): ProductVariantGroupDoc[] {
   const groups: ProductVariantGroupDoc[] = [];
 
@@ -106,29 +99,36 @@ function buildVariantGroups(
   return groups;
 }
 
-/** The first admin. Defaults to admin / 123 as requested; the password must be changed at first sign in. */
-const ADMIN_USERNAME = (process.env.ADMIN_SEED_USERNAME ?? "admin").trim().toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_SEED_PASSWORD ?? "123";
-
 async function seed(): Promise<void> {
-  if (!/^[a-z0-9._-]{3,32}$/.test(ADMIN_USERNAME)) {
+  const adminEmail = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_SEED_PASSWORD;
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (isProduction) {
+    if (
+      !adminPassword ||
+      adminPassword.length < 12 ||
+      adminPassword === "change-this-strong-password"
+    ) {
+      console.error(
+        "Refusing to seed in production: ADMIN_SEED_PASSWORD must be set explicitly and be at least 12 characters (non-placeholder).",
+      );
+      process.exit(1);
+    }
+  }
+
+  if (!adminEmail || !adminPassword || adminPassword.length < 8) {
     console.error(
-      "ADMIN_SEED_USERNAME must be 3 to 32 letters, digits, dots, dashes or underscores.",
+      "Missing or invalid ADMIN_SEED_EMAIL / ADMIN_SEED_PASSWORD (password must be at least 8 characters).",
     );
     process.exit(1);
-  }
-  if (process.env.NODE_ENV === "production" && ADMIN_PASSWORD.length < 12) {
-    console.warn(
-      "WARNING: seeding a production database with a short admin password. " +
-        "Sign in right away: the account is locked to the password page until the password is changed.",
-    );
   }
 
   await connectDB();
 
   let productsInserted = 0;
   let productsExisting = 0;
-  for (const [index, product] of sampleProducts.entries()) {
+  for (const [index, product] of mockProducts.entries()) {
     const result = await ProductModel.updateOne(
       { slug: product.slug },
       {
@@ -190,50 +190,14 @@ async function seed(): Promise<void> {
     { upsert: true },
   );
 
-  // Products from the previous jewelry catalog are hidden (kept for order history).
-  const retired = await ProductModel.updateMany(
-    { category: { $nin: [...PRODUCT_CATEGORIES] }, active: true },
-    { $set: { active: false } },
-    { runValidators: false },
-  );
-
-  // Admins created before usernames existed get one from their email address.
-  const legacyAdmins = await AdminUserModel.find({ username: { $exists: false } })
-    .select({ email: 1 })
-    .lean<Array<{ _id: mongoose.Types.ObjectId; email?: string }>>()
-    .exec();
-  for (const legacy of legacyAdmins) {
-    const base =
-      (legacy.email?.split("@")[0] ?? "admin")
-        .toLowerCase()
-        .replace(/[^a-z0-9._-]/g, "") || "admin";
-    let candidate = base;
-    for (let n = 2; await AdminUserModel.exists({ username: candidate }).exec(); n += 1) {
-      candidate = `${base}${n}`;
-    }
-    await AdminUserModel.updateOne(
-      { _id: legacy._id },
-      { $set: { username: candidate } },
-    ).exec();
-    console.log(
-      `- Admin ${legacy.email ?? legacy._id.toString()} can now sign in as "${candidate}"`,
-    );
-  }
-
-  // Rebuild the account indexes to match the models (replaces the old non-partial unique
-  // email index on admins, adds the username, customer and one-time token TTL indexes).
-  await AdminUserModel.syncIndexes();
-  await CustomerModel.syncIndexes();
-  await AuthTokenModel.syncIndexes();
-
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+  const passwordHash = await bcrypt.hash(adminPassword, 12);
   const adminResult = await AdminUserModel.updateOne(
-    { username: ADMIN_USERNAME },
+    { email: adminEmail },
     {
       $setOnInsert: {
-        username: ADMIN_USERNAME,
+        email: adminEmail,
         passwordHash,
-        name: "Store admin",
+        name: "Ser Owner",
         role: "owner",
         active: true,
         mustChangePassword: true,
@@ -252,9 +216,8 @@ async function seed(): Promise<void> {
   console.log(
     `- Settings: ${settingsResult.upsertedCount > 0 ? "1 inserted" : "already existed"}`,
   );
-  console.log(`- Old catalog products hidden: ${retired.modifiedCount}`);
   console.log(
-    `- Admin "${ADMIN_USERNAME}": ${adminResult.upsertedCount > 0 ? "created (must change password at first sign in)" : "already existed"}`,
+    `- AdminUser (${adminEmail}): ${adminResult.upsertedCount > 0 ? "1 inserted" : "already existed"}`,
   );
 }
 

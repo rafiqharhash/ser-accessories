@@ -1,8 +1,8 @@
 import { setRequestLocale } from "next-intl/server";
-import { AdminSettingsClient } from "@/features/admin/components/AdminSettingsClient";
+import { AdminSettingsClient } from "@/components/admin/AdminSettingsClient";
 import type { Locale } from "@/i18n/routing";
-import { getAdminSettings } from "@/server/modules/settings/admin-service";
-import { requireAdminPage } from "@/server/auth/admin/guard";
+import { getAdminSettings } from "@/lib/admin/settings-service";
+import { requireAdminPage } from "@/lib/auth/admin-guard";
 
 export const dynamic = "force-dynamic";
 

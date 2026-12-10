@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { OrderConfirmationClient } from "@/features/orders/components/OrderConfirmationClient";
+import { OrderConfirmationClient } from "@/components/order/OrderConfirmationClient";
 import { buttonStyles, Card, CardBody, CardHeader, CardTitle } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { getPublicSettings } from "@/server/modules/settings/queries";
-import { getPublicOrderByNumberAndToken } from "@/server/modules/orders/service";
-import { buildPageMetadata } from "@/server/seo";
+import { getPublicSettings } from "@/lib/data/settings";
+import { getPublicOrderByNumberAndToken } from "@/lib/orders/service";
+import { buildPageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ export default async function OrderConfirmationPage({
             <CardTitle>{t("invalidTitle")}</CardTitle>
           </CardHeader>
           <CardBody className="space-y-6 pb-8">
-            <p className="text-espresso/75">{t("invalidText")}</p>
+            <p className="text-cream/75">{t("invalidText")}</p>
             <Link href="/track" className={buttonStyles("primary", "lg")}>
               {t("trackCta")}
             </Link>

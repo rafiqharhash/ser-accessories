@@ -1,11 +1,9 @@
-import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/server/http/responses";
-import { createOrder } from "@/server/modules/orders/service";
-import { checkRateLimit, getClientIp } from "@/server/http/rate-limit";
-import { createOrderSchema } from "@/shared/schemas/checkout";
-import { logError } from "@/server/logger";
-import { getCurrentCustomer } from "@/server/auth/customer/session";
+import { jsonError, jsonOk } from "@/lib/api";
+import { createOrder, OrderError } from "@/lib/orders/service";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { createOrderSchema } from "@/lib/schemas/checkout";
+import { logError } from "@/lib/logger";
 
 const ORDER_LIMIT = 10;
 const ORDER_WINDOW_MS = 15 * 60 * 1000;
@@ -47,8 +45,7 @@ export async function POST(request: NextRequest) {
       return jsonError("SPAM_REJECTED", "Unable to process order", 400);
     }
 
-    const customer = await getCurrentCustomer();
-    const result = await createOrder(parsed.data, { customerId: customer?.id });
+    const result = await createOrder(parsed.data);
     return jsonOk(
       {
         orderNumber: result.orderNumber,
@@ -58,7 +55,7 @@ export async function POST(request: NextRequest) {
       result.idempotent ? 200 : 201,
     );
   } catch (error) {
-    if (error instanceof AppError) {
+    if (error instanceof OrderError) {
       return jsonError(error.code, error.code, error.status, error.details);
     }
     logError("POST /api/orders", error);

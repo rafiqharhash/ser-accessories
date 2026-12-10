@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { connectDB } from "@/server/db/connection";
-import { logError } from "@/server/logger";
+import { connectDB } from "@/lib/db";
+import { logError } from "@/lib/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
