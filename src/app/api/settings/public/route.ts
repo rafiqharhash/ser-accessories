@@ -1,6 +1,6 @@
-import { jsonError, jsonOk } from "@/lib/api";
-import { getPublicSettings } from "@/lib/data/settings";
-import { logError } from "@/lib/logger";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { getPublicSettings } from "@/server/modules/settings/queries";
+import { logError } from "@/server/logger";
 
 export async function GET() {
   try {

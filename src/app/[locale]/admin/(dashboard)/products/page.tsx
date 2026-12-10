@@ -1,9 +1,9 @@
 import { setRequestLocale } from "next-intl/server";
-import { AdminProductsClient } from "@/components/admin/AdminProductsClient";
+import { AdminProductsClient } from "@/features/admin/components/AdminProductsClient";
 import type { Locale } from "@/i18n/routing";
-import { listAdminProducts } from "@/lib/admin/products-service";
-import { requireAdminPage } from "@/lib/auth/admin-guard";
-import { adminProductsQuerySchema } from "@/lib/schemas/admin-5b";
+import { listAdminProducts } from "@/server/modules/catalog/admin-service";
+import { requireAdminPage } from "@/server/auth/admin/guard";
+import { adminProductsQuerySchema } from "@/shared/schemas/admin-catalog";
 
 export const dynamic = "force-dynamic";
 

@@ -26,10 +26,10 @@ export default function LocaleError({
 
   return (
     <main className="mx-auto flex min-h-[70dvh] max-w-2xl flex-col items-center justify-center px-6 py-24 text-center">
-      <p className="mb-3 type-eyebrow text-gold">{t("eyebrow")}</p>
-      <h1 className="mb-4 text-section font-bold text-cream">{t("title")}</h1>
+      <p className="mb-3 type-eyebrow">{t("eyebrow")}</p>
+      <h1 className="mb-4 text-section font-bold text-espresso">{t("title")}</h1>
       <div className="mb-6 gold-line w-28 opacity-70" />
-      <p className="mb-10 max-w-md text-base text-cream/70">{t("subtitle")}</p>
+      <p className="mb-10 max-w-md text-base text-espresso/70">{t("subtitle")}</p>
       <div className="flex flex-wrap items-center justify-center gap-4">
         <Button type="button" size="lg" onClick={() => reset()}>
           {t("retryCta")}

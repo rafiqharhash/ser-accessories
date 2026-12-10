@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="zip around wallet in burgundy leather">
+<title>zip around wallet in burgundy leather</title>
+<rect width="800" height="1000" fill="#efe7d8"/>
+<ellipse cx="400" cy="842" rx="270" ry="26" fill="#2b1d14" opacity="0.10"/>
+
+<rect x="150" y="380" width="500" height="340" rx="56" fill="#5e1f24"/>
+<path d="M190 440 Q190 410 220 410 H580 Q610 410 610 440 V680 Q610 690 600 690" fill="none" stroke="#b8955a" stroke-width="10" stroke-dasharray="6 5"/>
+<rect x="584" y="690" width="40" height="70" rx="12" fill="#4a181c"/><circle cx="604" cy="700" r="9" fill="#b8955a"/>
+<path d="M176 430 V670" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>
+<rect x="150" y="380" width="500" height="60" rx="30" fill="#74292f" opacity="0.25"/>
+
+</svg>

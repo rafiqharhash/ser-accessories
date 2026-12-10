@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="atelier satchel in cognac leather">
+<title>atelier satchel in cognac leather</title>
+<rect width="800" height="1000" fill="#efe7d8"/>
+<ellipse cx="400" cy="842" rx="270" ry="26" fill="#2b1d14" opacity="0.10"/>
+
+<path d="M320 330 C320 250 480 250 480 330" fill="none" stroke="#643318" stroke-width="26" stroke-linecap="round"/>
+<rect x="170" y="320" width="460" height="510" rx="40" fill="#7b3f1e"/>
+<rect x="170" y="320" width="460" height="510" rx="40" fill="#643318" opacity="0.25"/>
+<path d="M170 360 Q170 320 210 320 H590 Q630 320 630 360 V600 Q630 650 580 650 H220 Q170 650 170 600 Z" fill="#7b3f1e"/>
+<path d="M170 360 Q170 320 210 320 H590 Q630 320 630 360 V392 H170 Z" fill="#94522c" opacity="0.3"/>
+<path d="M196 360 V596 Q196 624 224 624 H576 Q604 624 604 596 V360" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>
+<rect x="380" y="560" width="40" height="190" rx="10" fill="#643318"/>
+<rect x="364" y="600" width="72" height="56" rx="8" fill="none" stroke="#b8955a" stroke-width="10"/>
+<line x1="400" y1="604" x2="400" y2="652" stroke="#b8955a" stroke-width="8"/>
+
+</svg>

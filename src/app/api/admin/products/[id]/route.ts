@@ -1,19 +1,19 @@
+import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
+import { jsonError, jsonOk } from "@/server/http/responses";
 import {
   archiveOrDeleteAdminProduct,
   getAdminProductById,
   quickUpdateProductStock,
   updateAdminProduct,
-} from "@/lib/admin/products-service";
-import { requireAdminApi } from "@/lib/auth/admin-guard";
-import { OrderError } from "@/lib/orders/service";
+} from "@/server/modules/catalog/admin-service";
+import { requireAdminApi } from "@/server/auth/admin/guard";
 import {
   objectIdSchema,
   quickStockSchema,
   updateProductSchema,
-} from "@/lib/schemas/admin-5b";
-import { logError } from "@/lib/logger";
+} from "@/shared/schemas/admin-catalog";
+import { logError } from "@/server/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -110,7 +110,7 @@ export async function PATCH(
     const product = await updateAdminProduct(parsedId.data, parsed.data, auth.admin);
     return jsonOk({ product }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof OrderError) {
+    if (error instanceof AppError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("PATCH /api/admin/products/[id]", error);
@@ -135,7 +135,7 @@ export async function DELETE(
     const result = await archiveOrDeleteAdminProduct(parsedId.data, auth.admin);
     return jsonOk(result, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof OrderError) {
+    if (error instanceof AppError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("DELETE /api/admin/products/[id]", error);

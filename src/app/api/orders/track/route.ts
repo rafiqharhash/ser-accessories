@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
-import { trackPublicOrder } from "@/lib/orders/service";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { trackOrderSchema } from "@/lib/schemas/checkout";
-import { logError } from "@/lib/logger";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { trackPublicOrder } from "@/server/modules/orders/service";
+import { checkRateLimit, getClientIp } from "@/server/http/rate-limit";
+import { trackOrderSchema } from "@/shared/schemas/checkout";
+import { logError } from "@/server/logger";
 
 const TRACK_LIMIT = 15;
 const TRACK_WINDOW_MS = 15 * 60 * 1000;

@@ -1,12 +1,12 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
-import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { requireAdminApi } from "@/server/auth/admin/guard";
 import {
   getAdminDashboardStats,
   getAwaitingReviewCount,
-} from "@/lib/orders/admin-service";
-import { maybeRunLazyOrderExpiry } from "@/lib/orders/expiry";
-import { logError } from "@/lib/logger";
+} from "@/server/modules/orders/admin-service";
+import { maybeRunLazyOrderExpiry } from "@/server/modules/orders/expiry";
+import { logError } from "@/server/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 

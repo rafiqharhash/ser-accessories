@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { AdminOrderDetailClient } from "@/components/admin/AdminOrderDetailClient";
+import { AdminOrderDetailClient } from "@/features/admin/components/AdminOrderDetailClient";
 import type { Locale } from "@/i18n/routing";
-import { requireAdminPage } from "@/lib/auth/admin-guard";
-import { getAdminOrderDetail } from "@/lib/orders/admin-service";
-import { objectIdSchema } from "@/lib/schemas/admin-orders";
+import { requireAdminPage } from "@/server/auth/admin/guard";
+import { getAdminOrderDetail } from "@/server/modules/orders/admin-service";
+import { objectIdSchema } from "@/shared/schemas/admin-orders";
 
 export const dynamic = "force-dynamic";
 

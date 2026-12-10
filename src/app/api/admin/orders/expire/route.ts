@@ -1,7 +1,7 @@
-import { jsonError, jsonOk } from "@/lib/api";
-import { requireAdminApi } from "@/lib/auth/admin-guard";
-import { logError } from "@/lib/logger";
-import { expireStalePendingOrders } from "@/lib/orders/expiry";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { requireAdminApi } from "@/server/auth/admin/guard";
+import { logError } from "@/server/logger";
+import { expireStalePendingOrders } from "@/server/modules/orders/expiry";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 

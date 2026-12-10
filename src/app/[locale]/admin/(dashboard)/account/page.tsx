@@ -1,7 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
-import { AdminAccountClient } from "@/components/admin/AdminAccountClient";
+import { AdminAccountClient } from "@/features/admin/components/AdminAccountClient";
 import type { Locale } from "@/i18n/routing";
-import { requireAdminPage } from "@/lib/auth/admin-guard";
+import { requireAdminPage } from "@/server/auth/admin/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +13,6 @@ export default async function AdminAccountPage({
   const { locale } = await params;
   setRequestLocale(locale as Locale);
 
-  const admin = await requireAdminPage(locale);
+  const admin = await requireAdminPage(locale, { allowPendingPasswordChange: true });
   return <AdminAccountClient admin={admin} />;
 }

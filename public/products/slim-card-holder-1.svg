@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="slim card holder in cognac leather">
+<title>slim card holder in cognac leather</title>
+<rect width="800" height="1000" fill="#efe7d8"/>
+<ellipse cx="400" cy="842" rx="270" ry="26" fill="#2b1d14" opacity="0.10"/>
+
+<g transform="rotate(-8 400 560)">
+<rect x="170" y="400" width="460" height="310" rx="34" fill="#643318"/>
+<rect x="170" y="390" width="460" height="310" rx="34" fill="#7b3f1e"/>
+<rect x="196" y="470" width="408" height="6" rx="3" fill="#643318"/>
+<path d="M210 420 H590 Q600 420 600 430 V670 Q600 680 590 680 H210 Q200 680 200 670 V430 Q200 420 210 420 Z" fill="none" stroke="#d9c59a" stroke-width="4" stroke-dasharray="12 9" stroke-linecap="round"/>
+<text x="560" y="650" text-anchor="end" font-family="Georgia, serif" font-size="56" font-weight="600" letter-spacing="10" fill="#b8955a">SA</text>
+</g>
+
+</svg>

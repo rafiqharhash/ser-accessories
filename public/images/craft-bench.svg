@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Workshop bench with leather hides, an awl and waxed thread">
+<rect width="1600" height="900" fill="#efe7d8"/>
+<rect y="560" width="1600" height="340" fill="#e3d7c2"/>
+<path d="M120 300 C220 180 520 160 640 240 C760 320 720 520 560 580 C400 640 160 600 110 480 C80 410 90 340 120 300 Z" fill="#7b3f1e"/>
+<path d="M600 360 C700 260 980 240 1080 330 C1180 420 1120 600 960 640 C800 680 620 620 590 520 C570 460 570 400 600 360 Z" fill="#a86e3c"/>
+<path d="M1040 300 C1140 220 1400 230 1470 320 C1540 410 1480 560 1340 590 C1200 620 1060 560 1030 470 C1010 410 1010 340 1040 300 Z" fill="#3a261a"/>
+<path d="M200 330 C300 260 520 250 600 300" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>
+<g transform="translate(300 760) rotate(-10)"><rect x="0" y="-14" width="260" height="28" rx="14" fill="#6b4a2f"/><path d="M260 -6 L440 0 L260 6 Z" fill="#9a9a96"/></g>
+<g transform="translate(980 760)"><rect x="-70" y="-90" width="140" height="30" rx="8" fill="#6b4a2f"/><rect x="-58" y="-60" width="116" height="120" fill="#d9c59a"/><rect x="-70" y="60" width="140" height="30" rx="8" fill="#6b4a2f"/></g>
+<g transform="translate(1300 780) rotate(20)"><rect x="-120" y="-20" width="240" height="40" rx="20" fill="#3a2a1e"/><rect x="100" y="-50" width="90" height="100" rx="16" fill="#6b4a2f"/></g>
+<path d="M600 820 C700 790 760 850 860 820" fill="none" stroke="#d9c59a" stroke-width="4"/>
+</svg>

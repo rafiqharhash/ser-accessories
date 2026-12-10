@@ -1,9 +1,10 @@
+import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
-import { logError } from "@/lib/logger";
-import { OrderError, reuploadOrderReceipt } from "@/lib/orders/service";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { reuploadReceiptSchema } from "@/lib/schemas/checkout";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { logError } from "@/server/logger";
+import { reuploadOrderReceipt } from "@/server/modules/orders/service";
+import { checkRateLimit, getClientIp } from "@/server/http/rate-limit";
+import { reuploadReceiptSchema } from "@/shared/schemas/checkout";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const REUPLOAD_LIMIT = 10;
@@ -63,7 +64,7 @@ export async function POST(
 
     return jsonOk({ order }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof OrderError) {
+    if (error instanceof AppError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("POST /api/orders/[orderNumber]/receipt", error);

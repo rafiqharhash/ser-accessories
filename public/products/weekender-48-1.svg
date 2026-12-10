@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="weekender 48 in cognac leather">
+<title>weekender 48 in cognac leather</title>
+<rect width="800" height="1000" fill="#efe7d8"/>
+<ellipse cx="400" cy="842" rx="270" ry="26" fill="#2b1d14" opacity="0.10"/>
+
+<path d="M290 420 C290 300 360 280 400 280 C440 280 510 300 510 420" fill="none" stroke="#643318" stroke-width="24" stroke-linecap="round"/>
+<path d="M110 470 Q110 410 170 410 H630 Q690 410 690 470 V770 Q690 830 630 830 H170 Q110 830 110 770 Z" fill="#7b3f1e"/>
+<path d="M110 470 Q110 410 170 410 H230 V830 H170 Q110 830 110 770 Z" fill="#643318" opacity="0.45"/>
+<path d="M570 410 H630 Q690 410 690 470 V770 Q690 830 630 830 H570 Z" fill="#643318" opacity="0.45"/>
+<line x1="170" y1="440" x2="630" y2="440" stroke="#b8955a" stroke-width="8" stroke-dasharray="6 4"/>
+<rect x="590" y="432" width="26" height="40" rx="5" fill="#b8955a"/>
+<path d="M232 470 V800" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/><path d="M568 470 V800" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/><path d="M150 790 H650" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>
+
+</svg>

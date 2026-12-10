@@ -1,29 +1,30 @@
 import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { jsonError, jsonOk } from "@/lib/api";
-import { signAdminToken } from "@/lib/auth/jwt";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { signAdminToken } from "@/server/auth/admin/token";
 import {
   checkLoginRateLimit,
   clearLoginRateLimit,
   getClientIp,
   recordFailedLogin,
-} from "@/lib/auth/rate-limit";
-import { setAdminSessionCookie } from "@/lib/auth/session";
-import { connectDB } from "@/lib/db";
-import { logError } from "@/lib/logger";
-import { checkRateLimit } from "@/lib/rate-limit";
-import { AdminUserModel, type AdminUserDoc } from "@/models/AdminUser";
+} from "@/server/auth/admin/login-lockout";
+import { setAdminSessionCookie } from "@/server/auth/admin/session";
+import { connectDB } from "@/server/db/connection";
+import { logError } from "@/server/logger";
+import { checkRateLimit } from "@/server/http/rate-limit";
+import { AdminUserModel, type AdminUserDoc } from "@/server/db/models/AdminUser";
 
 const IP_LOGIN_LIMIT = 20;
 const IP_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 const loginSchema = z.object({
-  email: z.string().trim().email().max(254),
+  /** Username (e.g. "admin") or the account's email address. */
+  identifier: z.string().trim().toLowerCase().min(1).max(254),
   password: z.string().min(1).max(200),
 });
 
-// Pre-computed bcrypt hash so non-existent emails still perform constant-time work.
+// Pre-computed bcrypt hash so unknown accounts still perform constant-time work.
 const DUMMY_BCRYPT_HASH = "$2b$12$CwTycUXWue0Thq9StjUM0uJ8uY5X5bE7n4wQ5c2m6H8mZ3iE9h5bK";
 
 export async function POST(request: NextRequest) {
@@ -57,7 +58,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return jsonError(
         "VALIDATION_ERROR",
-        "Invalid email or password format",
+        "Invalid username or password format",
         400,
         parsed.error.flatten().fieldErrors,
       );
@@ -65,8 +66,8 @@ export async function POST(request: NextRequest) {
 
     await connectDB();
 
-    const email = parsed.data.email.toLowerCase();
-    const accountIpKey = `${email}:${ip}`;
+    const { identifier } = parsed.data;
+    const accountIpKey = `${identifier}:${ip}`;
     const lock = await checkLoginRateLimit(accountIpKey);
     if (!lock.allowed) {
       return jsonError(
@@ -78,7 +79,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const user = await AdminUserModel.findOne({ email, active: true })
+    const user = await AdminUserModel.findOne({
+      active: true,
+      ...(identifier.includes("@") ? { email: identifier } : { username: identifier }),
+    })
       .lean<AdminUserDoc | null>()
       .exec();
 
@@ -89,14 +93,14 @@ export async function POST(request: NextRequest) {
 
     if (!user || !passwordMatches) {
       await recordFailedLogin(accountIpKey);
-      return jsonError("INVALID_CREDENTIALS", "Invalid email or password", 401);
+      return jsonError("INVALID_CREDENTIALS", "Invalid username or password", 401);
     }
 
     await clearLoginRateLimit(accountIpKey);
 
     const session = {
       sub: user._id.toString(),
-      email: user.email,
+      username: user.username,
       name: user.name,
       role: user.role,
     };
@@ -104,19 +108,13 @@ export async function POST(request: NextRequest) {
     const token = await signAdminToken(session);
     await setAdminSessionCookie(token);
 
-    const mustChangePassword =
-      user.mustChangePassword === true ||
-      (user.role === "owner" &&
-        user.mustChangePassword === undefined &&
-        !user.passwordChangedAt);
-
     return jsonOk({
       user: {
         id: session.sub,
-        email: session.email,
+        username: session.username,
         name: session.name,
         role: session.role,
-        mustChangePassword,
+        mustChangePassword: user.mustChangePassword === true,
       },
     });
   } catch (error) {

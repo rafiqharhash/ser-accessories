@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "@/shared/utils/cn";
 
 export interface ModalProps {
   open: boolean;
@@ -42,21 +42,19 @@ export function Modal({
         if (event.target === ref.current) onClose();
       }}
       className={cn(
-        "m-auto w-[calc(100%-2rem)] max-w-lg border border-gold/50 bg-charcoal p-0 text-cream",
-        "backdrop:bg-ink/80 backdrop:backdrop-blur-sm",
+        "m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl rounded-xl border border-espresso/12 bg-surface p-0 text-espresso shadow-[0_24px_64px_rgb(43_29_20/0.2)]",
+        "backdrop:bg-espresso/30 backdrop:backdrop-blur-sm",
         "open:animate-scale-in",
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-4 border-b border-gold/25 px-6 py-4">
-        <h2 className="text-product font-semibold text-gold-light ltr:tracking-[0.04em] rtl:font-bold">
-          {title}
-        </h2>
+      <div className="flex items-center justify-between gap-4 border-b border-espresso/12 px-6 py-4">
+        <h2 className="font-heading text-product font-semibold text-espresso">{title}</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="text-muted transition-colors duration-300 hover:text-gold"
+          className="text-umber transition-colors duration-300 hover:text-gold-deep"
         >
           <svg
             aria-hidden="true"
@@ -70,9 +68,9 @@ export function Modal({
           </svg>
         </button>
       </div>
-      <div className="px-6 py-6 text-cream/85">{children}</div>
+      <div className="px-6 py-6 text-espresso/85">{children}</div>
       {footer && (
-        <div className="flex flex-wrap justify-end gap-3 border-t border-gold/25 px-6 py-4">
+        <div className="flex flex-wrap justify-end gap-3 border-t border-espresso/12 px-6 py-4">
           {footer}
         </div>
       )}

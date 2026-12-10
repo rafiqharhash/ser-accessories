@@ -1,10 +1,10 @@
+import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
-import { requireAdminApi } from "@/lib/auth/admin-guard";
-import { transitionAdminOrderStatus } from "@/lib/orders/admin-service";
-import { OrderError } from "@/lib/orders/service";
-import { objectIdSchema, statusTransitionSchema } from "@/lib/schemas/admin-orders";
-import { logError } from "@/lib/logger";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { requireAdminApi } from "@/server/auth/admin/guard";
+import { transitionAdminOrderStatus } from "@/server/modules/orders/admin-service";
+import { objectIdSchema, statusTransitionSchema } from "@/shared/schemas/admin-orders";
+import { logError } from "@/server/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -52,7 +52,7 @@ export async function PATCH(
 
     return jsonOk({ order }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof OrderError) {
+    if (error instanceof AppError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("PATCH /api/admin/orders/[id]/status", error);

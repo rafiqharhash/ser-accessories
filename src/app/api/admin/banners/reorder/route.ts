@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
-import { reorderAdminBanners } from "@/lib/admin/banners-service";
-import { requireAdminApi } from "@/lib/auth/admin-guard";
-import { reorderBannersSchema } from "@/lib/schemas/admin-5b";
-import { logError } from "@/lib/logger";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { reorderAdminBanners } from "@/server/modules/banners/admin-service";
+import { requireAdminApi } from "@/server/auth/admin/guard";
+import { reorderBannersSchema } from "@/shared/schemas/admin-catalog";
+import { logError } from "@/server/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 

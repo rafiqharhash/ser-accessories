@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
-import { requireAdminApi } from "@/lib/auth/admin-guard";
-import { getTrustedProxyHops, isDiagnosticsEnabled } from "@/lib/env";
-import { getClientIp } from "@/lib/rate-limit";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { requireAdminApi } from "@/server/auth/admin/guard";
+import { getTrustedProxyHops, isDiagnosticsEnabled } from "@/server/config/env";
+import { getClientIp } from "@/server/http/rate-limit";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 

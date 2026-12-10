@@ -1,10 +1,10 @@
+import { AppError } from "@/server/errors";
 import type { NextRequest } from "next/server";
-import { jsonError, jsonOk } from "@/lib/api";
-import { updateStaffMember } from "@/lib/admin/team-service";
-import { requireAdminApi } from "@/lib/auth/admin-guard";
-import { OrderError } from "@/lib/orders/service";
-import { objectIdSchema, updateStaffSchema } from "@/lib/schemas/admin-5b";
-import { logError } from "@/lib/logger";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { updateAdmin } from "@/server/modules/admins/service";
+import { requireAdminApi } from "@/server/auth/admin/guard";
+import { objectIdSchema, updateAdminSchema } from "@/shared/schemas/admin-catalog";
+import { logError } from "@/server/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -28,7 +28,7 @@ export async function PATCH(
     return jsonError("INVALID_JSON", "Invalid request body", 400, undefined, NO_STORE);
   }
 
-  const parsed = updateStaffSchema.safeParse(body);
+  const parsed = updateAdminSchema.safeParse(body);
   if (!parsed.success) {
     return jsonError(
       "VALIDATION_ERROR",
@@ -40,10 +40,10 @@ export async function PATCH(
   }
 
   try {
-    const member = await updateStaffMember(parsedId.data, parsed.data, auth.admin);
+    const member = await updateAdmin(parsedId.data, parsed.data, auth.admin);
     return jsonOk({ member }, 200, NO_STORE);
   } catch (error) {
-    if (error instanceof OrderError) {
+    if (error instanceof AppError) {
       return jsonError(error.code, error.code, error.status, error.details, NO_STORE);
     }
     logError("PATCH /api/admin/team/[id]", error);

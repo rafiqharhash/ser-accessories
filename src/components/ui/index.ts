@@ -10,4 +10,5 @@ export type { BadgeVariant } from "./Badge";
 export { Modal } from "./Modal";
 export { ToastProvider, useToast } from "./Toast";
 export { Drawer } from "./Drawer";
-export { LensPreview } from "./LensPreview";
+export { MonogramPreview } from "./MonogramPreview";
+export { Wordmark } from "./Wordmark";

@@ -3,9 +3,9 @@ import { routing, type Locale } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { use, type ReactNode } from "react";
-import { InteractiveDemo } from "@/components/design-system/InteractiveDemo";
+import { InteractiveDemo } from "@/features/design-system/components/InteractiveDemo";
 import { Badge, Button } from "@/components/ui";
-import { buildPageMetadata } from "@/lib/seo";
+import { buildPageMetadata } from "@/server/seo";
 
 export async function generateMetadata({
   params,
@@ -24,20 +24,20 @@ export async function generateMetadata({
 }
 
 const colors = [
-  { key: "ink", hex: "#0A0A0A", className: "bg-ink" },
-  { key: "charcoal", hex: "#161616", className: "bg-charcoal" },
-  { key: "gold", hex: "#C9A24B", className: "bg-gold" },
-  { key: "goldLight", hex: "#E5C77A", className: "bg-gold-light" },
-  { key: "goldDark", hex: "#9A7B2F", className: "bg-gold-dark" },
-  { key: "cream", hex: "#F5EFE0", className: "bg-cream" },
-  { key: "muted", hex: "#8C8C8C", className: "bg-muted" },
+  { key: "canvas", hex: "#F6F1E7", className: "bg-canvas" },
+  { key: "surface", hex: "#FBF8F2", className: "bg-surface" },
+  { key: "sunken", hex: "#EFE7D8", className: "bg-sunken" },
+  { key: "espresso", hex: "#2B1D14", className: "bg-espresso" },
+  { key: "umber", hex: "#5C4A3D", className: "bg-umber" },
+  { key: "gold", hex: "#A8854A", className: "bg-gold" },
+  { key: "goldDeep", hex: "#7F6130", className: "bg-gold-deep" },
+  { key: "thread", hex: "#D9C59A", className: "bg-thread" },
 ] as const;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-16">
-      <h2 className="mb-2 text-section font-bold text-gold">{title}</h2>
-      <div className="mb-8 gold-line opacity-60" />
+      <h2 className="mb-8 text-section">{title}</h2>
       {children}
     </section>
   );
@@ -54,17 +54,17 @@ export default function DesignSystemPage({
     <div className="mx-auto max-w-6xl animate-fade-in px-6 py-16">
       <header className="mb-16 max-w-2xl">
         <h1 className="mb-4 text-hero font-bold">{t("title")}</h1>
-        <p className="text-body text-cream/85">{t("intro")}</p>
+        <p className="text-body text-espresso/85">{t("intro")}</p>
       </header>
 
       <Section title={t("colors")}>
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
           {colors.map((color) => (
-            <li key={color.key} className="border border-gold/25">
-              <div className={`h-24 ${color.className} border-b border-gold/25`} />
+            <li key={color.key} className="border border-espresso/12">
+              <div className={`h-24 ${color.className} border-b border-espresso/12`} />
               <div className="p-3">
-                <p className="text-small text-cream">{t(`colorNames.${color.key}`)}</p>
-                <p dir="ltr" className="text-start text-small text-muted">
+                <p className="text-small text-espresso">{t(`colorNames.${color.key}`)}</p>
+                <p dir="ltr" className="text-start text-small text-umber">
                   {color.hex}
                 </p>
               </div>
@@ -75,74 +75,74 @@ export default function DesignSystemPage({
 
       <Section title={t("typography")}>
         <div className="grid gap-8 md:grid-cols-2">
-          <div lang="en" dir="ltr" className="space-y-4 border border-gold/25 p-6">
-            <p className="text-small font-semibold tracking-[0.06em] text-muted uppercase">
+          <div lang="en" dir="ltr" className="space-y-4 border border-espresso/12 p-6">
+            <p className="text-small font-semibold tracking-[0.06em] text-umber uppercase">
               {t("type.headingEn")}
             </p>
-            <p className="font-cinzel text-section font-bold text-gold-light">
+            <p className="font-cormorant text-section font-semibold">
               {t("type.sampleHeadingEn")}
             </p>
-            <p className="text-small font-semibold tracking-[0.06em] text-muted uppercase">
+            <p className="text-small font-semibold tracking-[0.06em] text-umber uppercase">
               {t("type.bodyEn")}
             </p>
-            <p className="font-inter text-[17px] leading-[1.7] font-normal text-cream">
+            <p className="font-manrope text-base font-normal text-espresso">
               {t("type.sampleBodyEn")}
             </p>
           </div>
-          <div lang="ar" dir="rtl" className="space-y-4 border border-gold/25 p-6">
-            <p className="text-small font-semibold text-muted">{t("type.headingAr")}</p>
-            <p className="font-el-messiri text-section font-bold text-gold-light">
+          <div lang="ar" dir="rtl" className="space-y-4 border border-espresso/12 p-6">
+            <p className="text-small font-semibold text-umber">{t("type.headingAr")}</p>
+            <p className="font-amiri text-section leading-[1.45] font-bold">
               {t("type.sampleHeadingAr")}
             </p>
-            <p className="text-small font-semibold text-muted">{t("type.bodyAr")}</p>
-            <p className="font-cairo text-[19px] leading-[1.9] font-medium text-cream">
+            <p className="text-small font-semibold text-umber">{t("type.bodyAr")}</p>
+            <p className="font-plex-arabic text-[17px] leading-[1.8] font-normal text-espresso">
               {t("type.sampleBodyAr")}
             </p>
           </div>
         </div>
 
-        <div className="mt-8 border border-gold/25 bg-charcoal p-6">
-          <h3 className="mb-5 text-product font-semibold text-gold rtl:font-bold">
+        <div className="mt-8 rounded-xl border border-espresso/12 bg-surface p-6">
+          <h3 className="mb-5 text-product font-semibold text-gold-deep">
             {t("type.scaleTitle")}
           </h3>
-          <dl className="divide-y divide-gold/15">
+          <dl className="divide-y divide-espresso/10">
             <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <dt className="text-small text-muted">{t("type.scaleHero")}</dt>
-              <dd className="font-heading text-hero font-bold text-gold-light">
+              <dt className="text-small text-umber">{t("type.scaleHero")}</dt>
+              <dd className="font-heading text-hero font-bold text-gold-deep">
                 {locale === "ar" ? t("type.sampleHeadingAr") : t("type.sampleHeadingEn")}
               </dd>
             </div>
             <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <dt className="text-small text-muted">{t("type.scaleSection")}</dt>
-              <dd className="font-heading text-section font-bold text-cream">
+              <dt className="text-small text-umber">{t("type.scaleSection")}</dt>
+              <dd className="font-heading text-section font-bold text-espresso">
                 {t("typography")}
               </dd>
             </div>
             <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <dt className="text-small text-muted">{t("type.scaleProduct")}</dt>
-              <dd className="font-heading text-product font-semibold text-cream rtl:font-bold">
+              <dt className="text-small text-umber">{t("type.scaleProduct")}</dt>
+              <dd className="font-heading text-product font-semibold text-espresso">
                 {t("cardTitle")}
               </dd>
             </div>
             <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <dt className="text-small text-muted">{t("type.scalePrice")}</dt>
-              <dd className="font-heading text-price font-semibold text-gold-light rtl:font-bold">
+              <dt className="text-small text-umber">{t("type.scalePrice")}</dt>
+              <dd className="text-price font-medium text-espresso">
                 {locale === "ar" ? "١٬٨٥٠ ج.م" : "EGP 1,850"}
               </dd>
             </div>
             <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <dt className="text-small text-muted">{t("type.scaleBody")}</dt>
-              <dd className="max-w-lg text-body text-cream">
+              <dt className="text-small text-umber">{t("type.scaleBody")}</dt>
+              <dd className="max-w-lg text-body text-espresso">
                 {locale === "ar" ? t("type.sampleBodyAr") : t("type.sampleBodyEn")}
               </dd>
             </div>
             <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <dt className="text-small text-muted">{t("type.scaleEyebrow")}</dt>
-              <dd className="type-eyebrow text-gold">{t("badgeOutline")}</dd>
+              <dt className="text-small text-umber">{t("type.scaleEyebrow")}</dt>
+              <dd className="type-eyebrow">{t("badgeOutline")}</dd>
             </div>
             <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <dt className="text-small text-muted">{t("type.scaleSmall")}</dt>
-              <dd className="text-small text-cream/85">{t("motionText")}</dd>
+              <dt className="text-small text-umber">{t("type.scaleSmall")}</dt>
+              <dd className="text-small text-espresso/85">{t("motionText")}</dd>
             </div>
           </dl>
         </div>
@@ -170,7 +170,7 @@ export default function DesignSystemPage({
       </Section>
 
       <Section title={t("motion")}>
-        <p className="text-cream/85">{t("motionText")}</p>
+        <p className="text-espresso/85">{t("motionText")}</p>
       </Section>
 
       <InteractiveDemo />

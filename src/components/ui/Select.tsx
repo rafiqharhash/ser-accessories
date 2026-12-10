@@ -1,5 +1,5 @@
 import { forwardRef, useId, type SelectHTMLAttributes } from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "@/shared/utils/cn";
 import { fieldControl, fieldError, fieldLabel } from "./field";
 
 export interface SelectOption {
@@ -45,7 +45,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           }
           className={cn(
             fieldControl,
-            "appearance-none pe-10 [&>option]:bg-charcoal",
+            "appearance-none pe-10 [&>option]:bg-surface",
             className,
           )}
           {...props}
@@ -65,7 +65,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         <svg
           aria-hidden="true"
           viewBox="0 0 20 20"
-          className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-gold"
+          className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 text-gold-deep"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.5"

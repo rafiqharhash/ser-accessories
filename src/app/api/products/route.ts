@@ -1,12 +1,13 @@
+import { PRODUCT_CATEGORIES } from "@/shared/types/product";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { jsonError, jsonOk } from "@/lib/api";
-import { listProducts } from "@/lib/data/products";
-import { logError } from "@/lib/logger";
+import { jsonError, jsonOk } from "@/server/http/responses";
+import { listProducts } from "@/server/modules/catalog/queries";
+import { logError } from "@/server/logger";
 
 const querySchema = z
   .object({
-    category: z.enum(["ring", "bracelet"]).optional(),
+    category: z.enum(PRODUCT_CATEGORIES).optional(),
     search: z.string().trim().max(100).optional(),
     minPrice: z.coerce.number().min(0).optional(),
     maxPrice: z.coerce.number().min(0).optional(),

@@ -1,10 +1,8 @@
-import { jsonError, jsonOk } from "@/lib/api";
-import { getAdminSession } from "@/lib/auth/session";
+import { jsonOk } from "@/server/http/responses";
+import { requireAdminApi } from "@/server/auth/admin/guard";
 
 export async function GET() {
-  const session = await getAdminSession();
-  if (!session) {
-    return jsonError("UNAUTHORIZED", "Authentication required", 401);
-  }
-  return jsonOk({ user: session });
+  const auth = await requireAdminApi({ allowPendingPasswordChange: true });
+  if (!auth.ok) return auth.response;
+  return jsonOk({ user: auth.admin });
 }

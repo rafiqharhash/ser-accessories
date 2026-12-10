@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="passport cover in espresso leather">
+<title>passport cover in espresso leather</title>
+<rect width="800" height="1000" fill="#efe7d8"/>
+<ellipse cx="400" cy="842" rx="270" ry="26" fill="#2b1d14" opacity="0.10"/>
+
+<g transform="rotate(-5 400 560)">
+<rect x="250" y="300" width="300" height="440" rx="20" fill="#2c1d14"/>
+<rect x="244" y="292" width="300" height="440" rx="20" fill="#3a261a"/>
+<path d="M268 316 H520 V708 H268 Z" fill="none" stroke="#d9c59a" stroke-width="3" stroke-dasharray="12 9" stroke-linecap="round"/>
+<circle cx="394" cy="470" r="58" fill="none" stroke="#b8955a" stroke-width="5"/>
+<path d="M336 470 H452 M394 412 C366 440 366 500 394 528 C422 500 422 440 394 412" fill="none" stroke="#b8955a" stroke-width="4"/>
+<rect x="334" y="580" width="120" height="8" rx="4" fill="#b8955a"/>
+</g>
+
+</svg>
